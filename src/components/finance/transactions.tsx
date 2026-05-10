@@ -24,8 +24,9 @@ import {
   ChevronDown,
   ChevronUp,
   StickyNote,
+  AlertTriangle,
 } from 'lucide-react';
-import { format, isToday, isYesterday, isSameDay } from 'date-fns';
+import { format, isToday, isYesterday, isSameDay, differenceInDays, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency as formatCurrencyUtil } from './utils';
 
@@ -75,6 +76,8 @@ export function TransactionsView() {
   const [filterType, setFilterType] = useState<string>('all');
   const [filterAccount, setFilterAccount] = useState<string>('all');
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [duplicateWarningOpen, setDuplicateWarningOpen] = useState(false);
+  const [duplicateMatch, setDuplicateMatch] = useState<Transaction | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -101,6 +104,20 @@ export function TransactionsView() {
     fetchData();
   }, [fetchData]);
 
+  const checkDuplicate = (formData: TransactionFormData): Transaction | null => {
+    const amount = parseFloat(formData.amount);
+    if (isNaN(amount) || amount <= 0 || !formData.categoryId || !formData.date) return null;
+
+    const formDate = parseISO(formData.date);
+    return transactions.find((t) => {
+      if (t.amount !== amount) return false;
+      if (t.categoryId !== formData.categoryId) return false;
+      const txnDate = parseISO(t.date);
+      const dayDiff = Math.abs(differenceInDays(formDate, txnDate));
+      return dayDiff <= 1;
+    }) || null;
+  };
+
   const handleCreate = async () => {
     if (!form.amount || parseFloat(form.amount) <= 0) {
       toast({ title: 'Validation Error', description: 'Please enter a valid amount greater than 0', variant: 'destructive' });
@@ -118,6 +135,19 @@ export function TransactionsView() {
       toast({ title: 'Validation Error', description: 'Please select a category', variant: 'destructive' });
       return;
     }
+
+    // Check for duplicates
+    const duplicate = checkDuplicate(form);
+    if (duplicate) {
+      setDuplicateMatch(duplicate);
+      setDuplicateWarningOpen(true);
+      return;
+    }
+
+    await createTransaction();
+  };
+
+  const createTransaction = async () => {
     try {
       await api.createTransaction({
         amount: parseFloat(form.amount),
@@ -130,6 +160,8 @@ export function TransactionsView() {
       });
       setDialogOpen(false);
       setForm(emptyForm);
+      setDuplicateWarningOpen(false);
+      setDuplicateMatch(null);
       toast({ title: 'Transaction added', description: 'Your transaction has been recorded.' });
       fetchData();
     } catch (error) {
@@ -336,22 +368,25 @@ export function TransactionsView() {
 
       {/* Summary Stat Cards */}
       <div className="grid grid-cols-3 gap-3">
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-slate-50/80 to-slate-50/30 dark:from-slate-900/40 dark:to-slate-900/10 backdrop-blur hover-lift">
-          <CardContent className="p-3">
-            <p className="text-xs text-muted-foreground">Transactions</p>
-            <p className="text-lg font-bold">{filteredTransactions.length}</p>
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-slate-50/80 to-slate-50/30 dark:from-slate-900/40 dark:to-slate-900/10 backdrop-blur hover-lift rounded-2xl relative overflow-hidden">
+          <div className="absolute inset-0 opacity-[0.03] dot-grid-bg" />
+          <CardContent className="p-4 relative">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Transactions</p>
+            <p className="text-2xl lg:text-3xl font-bold shimmer-text mt-1">{filteredTransactions.length}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur hover-lift">
-          <CardContent className="p-3">
-            <p className="text-xs text-muted-foreground">Expenses</p>
-            <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{formatCurrency(totalExpenses)}</p>
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur hover-lift rounded-2xl relative overflow-hidden">
+          <div className="absolute inset-0 opacity-[0.03] dot-grid-bg" />
+          <CardContent className="p-4 relative">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Expenses</p>
+            <p className="text-xl lg:text-2xl font-bold text-rose-600 dark:text-rose-400 shimmer-text mt-1 truncate">{formatCurrency(totalExpenses)}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur hover-lift">
-          <CardContent className="p-3">
-            <p className="text-xs text-muted-foreground">Income</p>
-            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalIncome)}</p>
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur hover-lift rounded-2xl relative overflow-hidden">
+          <div className="absolute inset-0 opacity-[0.03] dot-grid-bg" />
+          <CardContent className="p-4 relative">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">Income</p>
+            <p className="text-xl lg:text-2xl font-bold text-emerald-600 dark:text-emerald-400 shimmer-text mt-1 truncate">{formatCurrency(totalIncome)}</p>
           </CardContent>
         </Card>
       </div>
@@ -401,11 +436,26 @@ export function TransactionsView() {
           ))}
         </div>
       ) : filteredTransactions.length === 0 ? (
-        <Card className="border-0">
-          <CardContent className="py-12 text-center">
-            <Receipt className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">No transactions found</p>
-            <p className="text-sm text-muted-foreground mt-1">Add your first transaction to get started</p>
+        <Card className="border-0 rounded-2xl">
+          <CardContent className="py-16 text-center">
+            <div className="relative mx-auto mb-4 w-24 h-24">
+              <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-50 dark:from-emerald-900/40 dark:to-teal-900/20" />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="relative">
+                  <Receipt className="h-12 w-12 text-emerald-400 dark:text-emerald-500" />
+                  <StickyNote className="h-5 w-5 text-teal-500 dark:text-teal-400 absolute -top-1 -right-2" />
+                </div>
+              </div>
+            </div>
+            <p className="text-base font-semibold text-foreground">No transactions found</p>
+            <p className="text-sm text-muted-foreground mt-1.5 max-w-[280px] mx-auto">Start tracking your finances by adding your first transaction</p>
+            <Button
+              className="mt-4 bg-emerald-600 hover:bg-emerald-700 press-effect transition-all duration-200"
+              onClick={() => setDialogOpen(true)}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Transaction
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -419,10 +469,15 @@ export function TransactionsView() {
               
               return (
                 <div key={dateKey}>
+                  {/* Visual Date Separator */}
+                  <div className="flex items-center gap-3 py-2">
+                    <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+                  </div>
+
                   {/* Date Header */}
                   <button
                     onClick={() => toggleGroup(dateKey)}
-                    className="w-full flex items-center justify-between py-2 px-1 group"
+                    className="w-full flex items-center justify-between py-2 px-1 group transition-all duration-200"
                   >
                     <div className="flex items-center gap-2">
                       <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
@@ -448,76 +503,80 @@ export function TransactionsView() {
                   {/* Transactions for this date */}
                   {!isCollapsed && (
                     <div className="space-y-1.5">
-                      {dateTxns.map((txn) => (
-                        <Card key={txn.id} className="shadow-sm hover-lift border-0 border-l-2" style={{ borderLeftColor: txn.category.color }}>
-                          <CardContent className="p-3 bg-card/80 backdrop-blur">
-                            <div className="flex items-center gap-3">
-                              <div
-                                className="h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                                style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}
-                              >
-                                {txn.type === 'INCOME' ? (
-                                  <ArrowUpRight className="h-5 w-5" />
-                                ) : (
-                                  <ArrowDownRight className="h-5 w-5" />
-                                )}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
-                                  <Badge variant="secondary" className="text-xs px-1.5 py-0 flex-shrink-0">
-                                    {txn.category.name}
-                                  </Badge>
-                                </div>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <span className="text-xs text-muted-foreground">{txn.account.name}</span>
-                                  {txn.notes && (
-                                    <span className="flex items-center gap-1 text-xs text-muted-foreground/70">
-                                      <StickyNote className="h-3 w-3" />
-                                      <span className="truncate max-w-[120px]">{txn.notes}</span>
-                                    </span>
+                      {dateTxns.map((txn) => {
+                        const AccountIcon = txn.account.type === 'BANK' ? Landmark : txn.account.type === 'CASH' ? Banknote : txn.account.type === 'CREDIT_CARD' ? CreditCard : Wallet;
+                        return (
+                          <Card key={txn.id} className="shadow-sm hover-lift border-0 border-l-2 rounded-xl" style={{ borderLeftColor: txn.category.color }}>
+                            <CardContent className="p-3 bg-card/80 backdrop-blur">
+                              <div className="flex items-center gap-3">
+                                <div
+                                  className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200"
+                                  style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}
+                                >
+                                  {txn.type === 'INCOME' ? (
+                                    <ArrowUpRight className="h-5 w-5" />
+                                  ) : (
+                                    <ArrowDownRight className="h-5 w-5" />
                                   )}
                                 </div>
-                              </div>
-                              <div className="flex items-center gap-2 flex-shrink-0">
-                                <span className={`text-sm font-semibold ${txn.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                                  {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
-                                </span>
-                                <div className="flex gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    onClick={() => {
-                                      setEditForm({
-                                        id: txn.id,
-                                        amount: txn.amount.toString(),
-                                        type: txn.type,
-                                        description: txn.description,
-                                        notes: txn.notes || '',
-                                        date: new Date(txn.date).toISOString().split('T')[0],
-                                        accountId: txn.accountId,
-                                        categoryId: txn.categoryId,
-                                      });
-                                      setEditDialogOpen(true);
-                                    }}
-                                  >
-                                    <Pencil className="h-3.5 w-3.5" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7 text-rose-500 hover:text-rose-700"
-                                    onClick={() => handleDelete(txn.id)}
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </Button>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
+                                    <Badge variant="secondary" className="text-xs px-1.5 py-0 flex-shrink-0 border-0" style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}>
+                                      {txn.category.name}
+                                    </Badge>
+                                  </div>
+                                  <div className="flex items-center gap-2 mt-0.5">
+                                    <AccountIcon className="h-3 w-3 text-muted-foreground" />
+                                    <span className="text-xs text-muted-foreground truncate">{txn.account.name}</span>
+                                    {txn.notes && (
+                                      <span className="flex items-center gap-1 text-xs text-muted-foreground/70">
+                                        <StickyNote className="h-3 w-3" />
+                                        <span className="truncate max-w-[120px]">{txn.notes}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2 flex-shrink-0">
+                                  <span className={`text-sm font-semibold ${txn.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                    {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
+                                  </span>
+                                  <div className="flex gap-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7 transition-all duration-200"
+                                      onClick={() => {
+                                        setEditForm({
+                                          id: txn.id,
+                                          amount: txn.amount.toString(),
+                                          type: txn.type,
+                                          description: txn.description,
+                                          notes: txn.notes || '',
+                                          date: new Date(txn.date).toISOString().split('T')[0],
+                                          accountId: txn.accountId,
+                                          categoryId: txn.categoryId,
+                                        });
+                                        setEditDialogOpen(true);
+                                      }}
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7 text-rose-500 hover:text-rose-700 transition-all duration-200"
+                                      onClick={() => handleDelete(txn.id)}
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -526,6 +585,68 @@ export function TransactionsView() {
           </div>
         </ScrollArea>
       )}
+
+      {/* Duplicate Warning Dialog */}
+      <Dialog open={duplicateWarningOpen} onOpenChange={(open) => {
+        if (!open) {
+          setDuplicateWarningOpen(false);
+          setDuplicateMatch(null);
+        }
+      }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-500 dark:text-amber-400" />
+              Duplicate Transaction Detected
+            </DialogTitle>
+            <DialogDescription>
+              A similar transaction was found. Would you like to create it anyway?
+            </DialogDescription>
+          </DialogHeader>
+          {duplicateMatch && (
+            <Card className="border-0 bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur">
+              <CardContent className="p-4 space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Description</span>
+                  <span className="font-medium">{duplicateMatch.description || duplicateMatch.category.name}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Amount</span>
+                  <span className={`font-semibold ${duplicateMatch.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    {duplicateMatch.type === 'INCOME' ? '+' : '-'}{formatCurrency(duplicateMatch.amount)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Date</span>
+                  <span className="font-medium">{format(new Date(duplicateMatch.date), 'MMM d, yyyy')}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Category</span>
+                  <span className="font-medium">{duplicateMatch.category.name}</span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => {
+                setDuplicateWarningOpen(false);
+                setDuplicateMatch(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              className="flex-1 bg-emerald-600 hover:bg-emerald-700 press-effect"
+              onClick={createTransaction}
+            >
+              Create Anyway
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>

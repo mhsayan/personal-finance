@@ -7,6 +7,7 @@ import {
   Goal,
   DashboardData,
   RecurringTransaction,
+  ImportResult,
 } from './types';
 
 const API_BASE = '/api';
@@ -49,6 +50,8 @@ export const api = {
   getTransfers: () => fetchAPI<Transfer[]>('/transfers'),
   createTransfer: (data: Partial<Transfer>) =>
     fetchAPI<Transfer>('/transfers', { method: 'POST', body: JSON.stringify(data) }),
+  updateTransfer: (data: Partial<Transfer> & { id: string }) =>
+    fetchAPI<Transfer>('/transfers', { method: 'PUT', body: JSON.stringify(data) }),
   deleteTransfer: (id: string) =>
     fetchAPI<{ success: boolean }>(`/transfers?id=${id}`, { method: 'DELETE' }),
 
@@ -109,6 +112,11 @@ export const api = {
     link.download = filename;
     link.click();
     URL.revokeObjectURL(link.href);
+  },
+
+  // Import
+  importData: async (data: string, format: 'csv' | 'json'): Promise<ImportResult> => {
+    return fetchAPI<ImportResult>('/import', { method: 'POST', body: JSON.stringify({ data, format }) });
   },
 
   // Seed

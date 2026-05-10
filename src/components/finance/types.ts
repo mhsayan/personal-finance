@@ -132,4 +132,14 @@ export interface RecurringTransaction {
   category: Category;
 }
 
+export interface ImportResult {
+  accounts: number;
+  transactions: number;
+  categories: number;
+  budgets: number;
+  goals: number;
+  recurring: number;
+  errors: string[];
+}
+
 export type ViewType = 'dashboard' | 'transactions' | 'accounts' | 'transfers' | 'budgets' | 'goals' | 'categories' | 'summary' | 'recurring';

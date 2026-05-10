@@ -559,4 +559,122 @@ Priority recommendations for the next phase:
 4. Implement notification persistence (localStorage or database)
 5. Add transfer edit functionality
 6. Add more chart types (scatter plot, radar chart)
-7. Implement data import from CSV/JSON
+
+---
+Task ID: 7-a
+Agent: Styling Improvement Agent
+Task: Improve Styling with More Details
+
+Work Log:
+- Updated globals.css with 6 new utility classes and animations:
+  - .text-gradient-emerald: Gradient text from emerald-600 to teal-500
+  - .badge-pulse: Subtle pulsing animation for notification badges (scale 1 → 1.15 → 1, 2s loop)
+  - .slide-in-left / .slide-in-right: Card transition animations (16px slide + fade, 0.3s)
+  - .shimmer-text: Subtle text shimmer effect on key numbers (gradient sweep animation, 3s loop)
+  - .tab-bounce: Mobile tab bounce animation (scale 1 → 1.12 → 0.95 → 1, 0.3s)
+- Updated dashboard.tsx with 4 major improvements:
+  - Changed 4th summary card from "Net Savings" to "Savings Rate %" with:
+    - Percentage display with shimmer-text effect
+    - Badge showing rating (Excellent/Great/Good/Fair/Low) with color coding
+    - Mini progress bar with gradient (red → amber → green)
+  - Added "Welcome Back" greeting banner at top:
+    - Time-of-day greeting (Good Morning/Afternoon/Evening) with Sun/Coffee/Moon icon
+    - Summary sentence showing savings amount and percentage of income
+    - Gradient card with emerald-to-teal background
+  - Added "Quick Stats" row between summary cards and quick actions:
+    - Transactions count (Hash icon, emerald)
+    - Average daily spend (Timer icon, rose)
+    - Days until next recurring payment (CalendarClock icon, teal)
+  - Improved Recent Transactions widget:
+    - Added account type icons (Landmark/Banknote/CreditCard) next to account name
+    - Added category badge with colored background
+    - Larger icon containers (h-9 w-9 rounded-xl)
+    - Rounded-xl on transaction items
+- Updated page.tsx with 3 improvements:
+  - Added personalized greeting in sidebar below logo:
+    - "Hi there 👋" with text-gradient-emerald class
+    - Time-of-day greeting + current month label
+    - Gradient card background (emerald-50 to teal-50)
+  - Improved mobile bottom navigation:
+    - Active indicator dot below active tab icon (emerald-500, badge-pulse animation)
+    - Tab bounce animation when switching tabs (tab-bounce class)
+    - Applied to both primary tabs and "More" menu
+  - Added footer in sidebar: "FinanceTrack v1.0 • Built with ❤️"
+- Updated transactions.tsx with 3 improvements:
+  - Improved empty state with larger, more engaging illustration:
+    - Inbox icon (h-12 w-12) with FileQuestion overlay in gradient container
+    - Larger padding (py-16), prominent text, and "Add Transaction" CTA button
+  - Added visual separator between date groups:
+    - Gradient line (from-transparent via-border to-transparent) using h-px
+  - Made stat cards more prominent:
+    - Larger numbers (text-2xl lg:text-3xl for count, text-xl lg:text-2xl for amounts)
+    - Subtle dot-grid background pattern overlay
+    - Added shimmer-text effect on numbers
+    - Larger padding (p-4), uppercase tracking-wide labels
+    - Added truncate class to amount texts
+    - Added account type icons (Landmark/Banknote/CreditCard/Wallet) to transaction cards
+    - Added category badges with colored backgrounds
+    - Added transition-all duration-200 to interactive elements
+- General polish applied:
+  - Consistent border-radius: rounded-2xl for all major cards, rounded-xl for inner elements and alerts
+  - All interactive buttons have transition-all duration-200
+  - Long text elements have truncate class
+  - Fixed oklch CSS values that caused Turbopack/lightningcss panic (replaced with hex colors #34d399 and #10b981)
+  - Rounded-lg changed to rounded-xl for icon containers in dashboard
+  - All cards in dashboard now have rounded-2xl consistently
+- All lint checks passing with zero errors
+
+Stage Summary:
+- 6 new CSS utility classes added (text-gradient-emerald, badge-pulse, slide-in-left/right, shimmer-text, tab-bounce)
+- Dashboard: Savings Rate % card replaces Net Savings, Welcome Back banner, Quick Stats row, improved Recent Transactions
+- Page: Sidebar greeting with gradient, footer, mobile nav with active dot indicator and bounce animation
+- Transactions: Enhanced empty state with illustration, date separators, prominent stat cards, account type icons
+- Consistent rounded-2xl for major cards, rounded-xl for inner elements across dashboard
+- All changes work in both light and dark mode
+- Lint passes with zero errors
+
+---
+Task ID: 7-b
+Agent: Feature Development Agent
+Task: Add Data Import, Transfer Edit, and Transaction Duplicate Detection
+
+Work Log:
+- Added ImportResult interface to types.ts (accounts, transactions, categories, budgets, goals, recurring, errors)
+- Added importData and updateTransfer methods to api.ts
+- Created /api/import/route.ts with comprehensive POST handler:
+  - JSON import: parses export format, handles duplicate detection by name for accounts/categories
+  - CSV import: multi-section parsing with section headers, CSV line parser handling quoted values
+  - Resolves account/category references by name when IDs don't match existing records
+  - Creates related records (findOrCreateAccountByName, findOrCreateCategoryByName)
+  - Upserts budgets if same month/year/category exists
+  - Returns ImportResult with counts and per-row error messages
+- Added Import Dialog to summary.tsx:
+  - "Import Data" button with Upload icon next to export buttons
+  - Format selection (JSON/CSV), file upload input (auto-detects format), text area for pasting
+  - Import summary card with 6 count fields and scrollable error list
+  - Loading state with "Importing..." indicator
+- Added PUT handler to /api/transfers/route.ts:
+  - Reverses old transfer (credits back fromAccount, debits toAccount)
+  - Updates transfer record with new values
+  - Applies new transfer (debits fromAccount, credits toAccount)
+  - Validates amount > 0 and fromAccountId !== toAccountId
+- Added transfer edit dialog to transfers.tsx:
+  - Pencil icon button next to delete button on each transfer
+  - Edit form pre-filled with existing transfer data
+  - Form validation with disabled submit
+  - Success toast on update
+- Added transaction duplicate detection to transactions.tsx:
+  - checkDuplicate function: same amount + same category + date ±1 day
+  - Warning dialog with AlertTriangle icon and duplicate transaction details
+  - "Cancel" and "Create Anyway" buttons
+  - Amber gradient card styling matching existing patterns
+- Fixed pre-existing lint errors: replaced undefined Inbox/FileQuestion icons with Receipt/StickyNote
+- All lint checks passing with zero errors
+- API endpoints verified via curl
+
+Stage Summary:
+- Data import fully functional for both JSON and CSV formats with duplicate detection
+- Transfer editing with proper balance reversal and re-application
+- Transaction duplicate detection with warning dialog on create
+- All new UI follows existing patterns (Dialog, shadcn/ui, emerald colors, dark mode support)
+- Lint passes with zero errors

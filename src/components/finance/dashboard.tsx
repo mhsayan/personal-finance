@@ -52,8 +52,15 @@ import {
   CheckCircle2,
   XCircle,
   Sparkles,
+  Sun,
+  Moon,
+  Coffee,
+  Clock,
+  Hash,
+  Timer,
+  CalendarClock,
 } from 'lucide-react';
-import { format, formatDistanceToNow, isToday, isYesterday, subDays } from 'date-fns';
+import { format, formatDistanceToNow, isToday, isYesterday, subDays, differenceInDays, endOfMonth, getDay } from 'date-fns';
 import { formatCurrency as formatCurrencyUtil, getRelativeTime as getRelativeTimeUtil } from './utils';
 
 const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#d946ef', '#6b7280'];
@@ -112,11 +119,11 @@ function CashFlowForecastWidget({
   const monthName = format(new Date(selectedYear, selectedMonth - 1), 'MMMM');
 
   return (
-    <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-emerald-950/10 backdrop-blur overflow-hidden">
+    <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-emerald-950/10 backdrop-blur overflow-hidden rounded-2xl">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-sm">
+            <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-sm">
               <TrendingUp className="h-4 w-4 text-white" />
             </div>
             Cash Flow Forecast
@@ -285,7 +292,7 @@ function HealthScoreGauge({ score }: { score: number }) {
   const { stroke, label, textColor, bg } = getScoreColor(score);
   
   return (
-    <Card className={`shadow-sm hover-lift border-0 ${bg}`}>
+    <Card className={`shadow-sm hover-lift border-0 rounded-2xl ${bg}`}>
       <CardContent className="p-4">
         <div className="flex items-center gap-4">
           <div className="relative">
@@ -400,10 +407,10 @@ function SmartInsightsCard({ data }: { data: DashboardData }) {
   ];
 
   return (
-    <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-emerald-950/10 backdrop-blur overflow-hidden">
+    <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-emerald-950/10 backdrop-blur overflow-hidden rounded-2xl">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-semibold flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-sm">
+          <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-sm">
             <Sparkles className="h-4 w-4 text-white" />
           </div>
           Smart Insights
@@ -542,11 +549,68 @@ export function DashboardView() {
   const top3Categories = expenseCategoryData.slice(0, 3);
   const top3Total = top3Categories.reduce((sum, c) => sum + c.value, 0);
 
+  // Time-of-day greeting
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return { text: 'Good Morning', icon: Sun, iconColor: 'text-amber-500' };
+    if (hour < 17) return { text: 'Good Afternoon', icon: Coffee, iconColor: 'text-orange-500' };
+    return { text: 'Good Evening', icon: Moon, iconColor: 'text-indigo-400' };
+  };
+  const greeting = getGreeting();
+  const GreetingIcon = greeting.icon;
+
+  // Quick Stats calculations
+  const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+  const currentDay = new Date().getDate();
+  const isCurrentMonthSelected = selectedMonth === new Date().getMonth() + 1 && selectedYear === new Date().getFullYear();
+  const daysSoFar = isCurrentMonthSelected ? currentDay : daysInMonth;
+  const avgDailySpend = daysSoFar > 0 ? data.totalExpenses / daysSoFar : 0;
+
+  // Days until next recurring payment
+  const nextRecurringDate = recurring
+    .filter(r => r.isActive && r.nextRunAt)
+    .map(r => new Date(r.nextRunAt!))
+    .filter(d => d >= new Date())
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  const daysUntilNextRecurring = nextRecurringDate
+    ? differenceInDays(nextRecurringDate, new Date())
+    : null;
+
+  // Savings Rate rating
+  const getSavingsRateRating = (rate: number) => {
+    if (rate >= 50) return { label: 'Excellent', color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-100 dark:bg-emerald-900/40' };
+    if (rate >= 30) return { label: 'Great', color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-100 dark:bg-teal-900/40' };
+    if (rate >= 20) return { label: 'Good', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-900/40' };
+    if (rate >= 10) return { label: 'Fair', color: 'text-orange-600 dark:text-orange-400', bg: 'bg-orange-100 dark:bg-orange-900/40' };
+    return { label: 'Low', color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-100 dark:bg-rose-900/40' };
+  };
+  const savingsRating = getSavingsRateRating(savingsRate);
+
   return (
     <div className="space-y-4 lg:space-y-6">
+      {/* Welcome Back Banner */}
+      <Card className="border-0 shadow-sm bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/40 dark:from-emerald-950/50 dark:via-teal-950/30 dark:to-emerald-950/10 backdrop-blur overflow-hidden relative rounded-2xl">
+        <CardContent className="p-4 lg:p-5">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/20">
+              <GreetingIcon className={`h-6 w-6 text-white`} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-lg lg:text-xl font-bold text-gradient-emerald">{greeting.text}!</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {data.netSavings >= 0
+                  ? <>You&apos;ve saved <span className="font-semibold text-emerald-600 dark:text-emerald-400">{formatCurrency(data.netSavings)}</span> this month — <span className="font-semibold text-emerald-600 dark:text-emerald-400">{savingsRate}%</span> of your income</>
+                  : <>You&apos;ve spent <span className="font-semibold text-rose-600 dark:text-rose-400">{formatCurrency(Math.abs(data.netSavings))}</span> more than earned this month</>
+                }
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Summary Cards with Month-over-Month */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur">
+        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur rounded-2xl">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
@@ -560,7 +624,7 @@ export function DashboardView() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-teal-50/80 to-teal-50/30 dark:from-teal-950/40 dark:to-teal-950/10 backdrop-blur">
+        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-teal-50/80 to-teal-50/30 dark:from-teal-950/40 dark:to-teal-950/10 backdrop-blur rounded-2xl">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
@@ -575,7 +639,7 @@ export function DashboardView() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur">
+        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur rounded-2xl">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
@@ -590,22 +654,68 @@ export function DashboardView() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur">
+        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur rounded-2xl">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-muted-foreground truncate">Net Savings</p>
-                <p className={`text-lg lg:text-2xl font-bold truncate ${data.netSavings >= 0 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                  {formatCurrency(data.netSavings)}
-                </p>
+                <p className="text-xs font-medium text-muted-foreground truncate">Savings Rate</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-lg lg:text-2xl font-bold shimmer-text text-amber-600 dark:text-amber-400">
+                    {savingsRate}%
+                  </p>
+                  <Badge className={`text-[10px] border-0 ${savingsRating.color} ${savingsRating.bg}`}>
+                    {savingsRating.label}
+                  </Badge>
+                </div>
               </div>
-              <div className={`h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 ml-2 ${data.netSavings >= 0 ? 'bg-gradient-to-br from-amber-200 to-amber-100 dark:from-amber-800 dark:to-amber-700' : 'bg-gradient-to-br from-rose-200 to-rose-100 dark:from-rose-800 dark:to-rose-700'}`}>
-                {data.netSavings >= 0 ? (
-                  <TrendingUp className="h-5 w-5 text-amber-600 dark:text-amber-300" />
-                ) : (
-                  <TrendingDown className="h-5 w-5 text-rose-600 dark:text-rose-300" />
-                )}
+              <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 ml-2 bg-gradient-to-br from-amber-200 to-amber-100 dark:from-amber-800 dark:to-amber-700">
+                <PiggyBank className="h-5 w-5 text-amber-600 dark:text-amber-300" />
               </div>
+            </div>
+            {/* Mini progress bar */}
+            <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: 'linear-gradient(to right, #ef4444, #f59e0b, #10b981)' }}>
+              <div className="h-full bg-white/80 dark:bg-black/40 rounded-full transition-all duration-1000" style={{ marginLeft: `${Math.min(Math.max(savingsRate, 0), 100)}%`, width: `${100 - Math.min(Math.max(savingsRate, 0), 100)}%` }} />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Stats Row */}
+      <div className="grid grid-cols-3 gap-3">
+        <Card className="border-0 shadow-sm bg-card/80 backdrop-blur hover-lift rounded-2xl">
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="h-8 w-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center flex-shrink-0">
+              <Hash className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Transactions</p>
+              <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{data.transactionCount}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-0 shadow-sm bg-card/80 backdrop-blur hover-lift rounded-2xl">
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="h-8 w-8 rounded-xl bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center flex-shrink-0">
+              <Timer className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Avg Daily Spend</p>
+              <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{formatCurrency(avgDailySpend)}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-0 shadow-sm bg-card/80 backdrop-blur hover-lift rounded-2xl">
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="h-8 w-8 rounded-xl bg-teal-100 dark:bg-teal-900/40 flex items-center justify-center flex-shrink-0">
+              <CalendarClock className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Next Recurring</p>
+              <p className="text-lg font-bold text-teal-600 dark:text-teal-400">
+                {daysUntilNextRecurring !== null
+                  ? daysUntilNextRecurring === 0 ? 'Today' : `${daysUntilNextRecurring}d`
+                  : 'None'}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -640,9 +750,9 @@ export function DashboardView() {
       {hasAlerts && (
         <div className="space-y-2">
           {overBudgetCategories.map((budget) => (
-            <Card key={budget.id} className="border-0 shadow-sm bg-gradient-to-r from-amber-50/90 to-amber-50/40 dark:from-amber-950/40 dark:to-amber-950/10">
+            <Card key={budget.id} className="border-0 shadow-sm bg-gradient-to-r from-amber-50/90 to-amber-50/40 dark:from-amber-950/40 dark:to-amber-950/10 rounded-xl">
               <CardContent className="p-3 flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
+                <div className="h-9 w-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
                   <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -658,9 +768,9 @@ export function DashboardView() {
             </Card>
           ))}
           {creditCardDebt > 0 && (
-            <Card className="border-0 shadow-sm bg-gradient-to-r from-rose-50/90 to-rose-50/40 dark:from-rose-950/40 dark:to-rose-950/10">
+            <Card className="border-0 shadow-sm bg-gradient-to-r from-rose-50/90 to-rose-50/40 dark:from-rose-950/40 dark:to-rose-950/10 rounded-xl">
               <CardContent className="p-3 flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center flex-shrink-0">
+                <div className="h-9 w-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center flex-shrink-0">
                   <CreditCard className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -676,9 +786,9 @@ export function DashboardView() {
             </Card>
           )}
           {lowSavingsRate && (
-            <Card className="border-0 shadow-sm bg-gradient-to-r from-orange-50/90 to-orange-50/40 dark:from-orange-950/40 dark:to-orange-950/10">
+            <Card className="border-0 shadow-sm bg-gradient-to-r from-orange-50/90 to-orange-50/40 dark:from-orange-950/40 dark:to-orange-950/10 rounded-xl">
               <CardContent className="p-3 flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center flex-shrink-0">
+                <div className="h-9 w-9 rounded-xl bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center flex-shrink-0">
                   <PiggyBank className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -707,7 +817,7 @@ export function DashboardView() {
         </div>
 
         {/* Savings Rate */}
-        <Card className="shadow-sm hover-lift border-0 bg-card/80 backdrop-blur">
+        <Card className="shadow-sm hover-lift border-0 bg-card/80 backdrop-blur rounded-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Activity className="h-4 w-4 text-emerald-500" />
@@ -745,7 +855,7 @@ export function DashboardView() {
         </Card>
 
         {/* Account Overview */}
-        <Card className="lg:col-span-1 shadow-sm hover-lift border-0 bg-card/80 backdrop-blur">
+        <Card className="lg:col-span-1 shadow-sm hover-lift border-0 bg-card/80 backdrop-blur rounded-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Landmark className="h-4 w-4 text-emerald-500" />
@@ -800,7 +910,7 @@ export function DashboardView() {
       {/* Spending Insights + Recent Transactions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Spending Insights */}
-        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift">
+        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift rounded-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-emerald-500" />
@@ -864,7 +974,7 @@ export function DashboardView() {
         </Card>
 
         {/* Recent Transactions */}
-        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur animated-border">
+        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur animated-border rounded-2xl">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -878,21 +988,35 @@ export function DashboardView() {
           </CardHeader>
           <CardContent>
             {transactions.length > 0 ? (
-              <div className="space-y-0.5">
-                {transactions.slice(0, 5).map((txn) => (
-                  <div key={txn.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors group">
-                    <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform" style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}>
-                      {txn.type === 'INCOME' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+              <div className="space-y-1">
+                {transactions.slice(0, 5).map((txn, idx) => {
+                  const AccountIcon = getAccountIcon(txn.account.type);
+                  return (
+                    <div key={txn.id} className={`flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/50 transition-all duration-200 group ${idx < Math.min(transactions.length, 5) - 1 ? 'mb-1' : ''}`}>
+                      {/* Category icon */}
+                      <div className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform" style={{ backgroundColor: `${txn.category.color}18`, color: txn.category.color }}>
+                        {txn.type === 'INCOME' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 flex-shrink-0 border-0" style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}>
+                            {txn.category.name}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <AccountIcon className="h-3 w-3 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground truncate">{txn.account.name}</span>
+                          <span className="text-xs text-muted-foreground/50">·</span>
+                          <span className="text-xs text-muted-foreground">{getRelativeTime(txn.date)}</span>
+                        </div>
+                      </div>
+                      <span className={`text-sm font-semibold flex-shrink-0 ${txn.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
+                      </span>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
-                      <p className="text-xs text-muted-foreground">{txn.account.name} · {getRelativeTime(txn.date)}</p>
-                    </div>
-                    <span className={`text-sm font-semibold flex-shrink-0 ${txn.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                      {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="h-24 flex items-center justify-center text-muted-foreground text-sm">
@@ -906,7 +1030,7 @@ export function DashboardView() {
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Monthly Trend */}
-        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift">
+        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift rounded-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -941,7 +1065,7 @@ export function DashboardView() {
         </Card>
 
         {/* Expense Breakdown */}
-        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift">
+        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift rounded-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <DollarSign className="h-4 w-4 text-emerald-500" />
@@ -1006,7 +1130,7 @@ export function DashboardView() {
       </div>
 
       {/* Daily Spending Trend */}
-      <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift">
+      <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift rounded-2xl">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Calendar className="h-4 w-4 text-emerald-500" />
@@ -1054,7 +1178,7 @@ export function DashboardView() {
       {/* Budget Progress + Goals */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Budget Progress */}
-        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift">
+        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift rounded-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Target className="h-4 w-4 text-emerald-500" />
@@ -1108,7 +1232,7 @@ export function DashboardView() {
         </Card>
 
         {/* Goals */}
-        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift">
+        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift rounded-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <PiggyBank className="h-4 w-4 text-emerald-500" />

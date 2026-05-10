@@ -14,6 +14,7 @@ import {
   Plus,
   ArrowRight,
   Trash2,
+  Pencil,
   ArrowRightLeft,
   Landmark,
   Banknote,
@@ -61,9 +62,11 @@ export function TransfersView() {
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [paymentForm, setPaymentForm] = useState({ fromAccountId: '', toAccountId: '', amount: '' });
   const [form, setForm] = useState<TransferFormData>(emptyForm);
+  const [editForm, setEditForm] = useState<TransferFormData & { id: string }>({ ...emptyForm, id: '' });
 
   const fetchData = useCallback(async () => {
     try {
@@ -120,6 +123,44 @@ export function TransfersView() {
       fetchData();
     } catch (error) {
       toast({ title: 'Error', description: 'Failed to create transfer', variant: 'destructive' });
+    }
+  };
+
+  const handleEdit = async () => {
+    if (!editForm.amount || parseFloat(editForm.amount) <= 0) {
+      toast({ title: 'Validation Error', description: 'Please enter a valid amount greater than 0', variant: 'destructive' });
+      return;
+    }
+    if (!editForm.date) {
+      toast({ title: 'Validation Error', description: 'Please select a date', variant: 'destructive' });
+      return;
+    }
+    if (!editForm.fromAccountId) {
+      toast({ title: 'Validation Error', description: 'Please select a source account', variant: 'destructive' });
+      return;
+    }
+    if (!editForm.toAccountId) {
+      toast({ title: 'Validation Error', description: 'Please select a destination account', variant: 'destructive' });
+      return;
+    }
+    if (editForm.fromAccountId === editForm.toAccountId) {
+      toast({ title: 'Validation Error', description: 'Source and destination accounts must be different', variant: 'destructive' });
+      return;
+    }
+    try {
+      await api.updateTransfer({
+        id: editForm.id,
+        amount: parseFloat(editForm.amount),
+        description: editForm.description,
+        date: editForm.date,
+        fromAccountId: editForm.fromAccountId,
+        toAccountId: editForm.toAccountId,
+      });
+      setEditDialogOpen(false);
+      toast({ title: 'Transfer updated', description: 'The transfer has been updated.' });
+      fetchData();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to update transfer', variant: 'destructive' });
     }
   };
 
@@ -367,6 +408,24 @@ export function TransfersView() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-7 w-7"
+                          onClick={() => {
+                            setEditForm({
+                              id: transfer.id,
+                              amount: transfer.amount.toString(),
+                              description: transfer.description,
+                              date: new Date(transfer.date).toISOString().split('T')[0],
+                              fromAccountId: transfer.fromAccountId,
+                              toAccountId: transfer.toAccountId,
+                            });
+                            setEditDialogOpen(true);
+                          }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           className="h-7 w-7 text-rose-500 hover:text-rose-700"
                           onClick={() => handleDelete(transfer.id)}
                         >
@@ -381,6 +440,72 @@ export function TransfersView() {
           )}
         </CardContent>
       </Card>
+      {/* Edit Transfer Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Transfer</DialogTitle>
+            <DialogDescription className="sr-only">Edit the details of this transfer.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input
+              type="number"
+              step="0.01"
+              placeholder="Amount"
+              value={editForm.amount}
+              onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
+            />
+            <Input
+              placeholder="Description (optional)"
+              value={editForm.description}
+              onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+            />
+            <Input
+              type="date"
+              value={editForm.date}
+              onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
+            />
+            <Select
+              value={editForm.fromAccountId}
+              onValueChange={(v) => setEditForm({ ...editForm, fromAccountId: v })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="From Account" />
+              </SelectTrigger>
+              <SelectContent>
+                {accounts.map((acc) => (
+                  <SelectItem key={acc.id} value={acc.id}>
+                    {acc.name} ({formatCurrency(acc.balance)})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={editForm.toAccountId}
+              onValueChange={(v) => setEditForm({ ...editForm, toAccountId: v })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="To Account" />
+              </SelectTrigger>
+              <SelectContent>
+                {accounts.map((acc) => (
+                  <SelectItem key={acc.id} value={acc.id}>
+                    {acc.name} ({formatCurrency(acc.balance)})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              onClick={handleEdit}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect"
+              disabled={!editForm.amount || parseFloat(editForm.amount) <= 0 || !editForm.date || !editForm.fromAccountId || !editForm.toAccountId || editForm.fromAccountId === editForm.toAccountId}
+            >
+              Save Changes
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
         <DialogContent>
           <DialogHeader>

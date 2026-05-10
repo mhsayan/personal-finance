@@ -130,6 +130,17 @@ function SidebarContent({
   mobile = false,
   badges = {},
 }: SidebarContentProps) {
+  // Time-of-day greeting for sidebar
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
+  // Current month spending summary for sidebar
+  const monthLabel = format(new Date(selectedYear, selectedMonth - 1), 'MMMM');
+
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
@@ -143,6 +154,14 @@ function SidebarContent({
             <p className="text-xs text-muted-foreground truncate">Personal Finance</p>
           </div>
         )}
+      </div>
+
+      {/* Personalized Greeting */}
+      <div className="px-4 pb-3">
+        <div className="rounded-xl bg-gradient-to-r from-emerald-50/80 to-teal-50/50 dark:from-emerald-950/40 dark:to-teal-950/20 p-3">
+          <p className="text-sm font-semibold text-gradient-emerald">Hi there 👋</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">{getGreeting()} · {monthLabel} spending</p>
+        </div>
       </div>
 
       <Separator />
@@ -190,18 +209,25 @@ function SidebarContent({
             <Calendar className="h-3 w-3" /> Period
           </p>
           <div className="flex items-center gap-1 bg-muted/30 rounded-lg p-1">
-            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md" onClick={onPrevMonth}>
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md press-effect" onClick={onPrevMonth}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="text-xs font-medium flex-1 text-center">
               {formatMonthYear(selectedMonth, selectedYear)}
             </span>
-            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md" onClick={onNextMonth}>
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md press-effect" onClick={onNextMonth}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
         </div>
       )}
+
+      {/* Footer */}
+      <div className="p-4 border-t border-border/50">
+        <p className="text-[10px] text-muted-foreground text-center">
+          FinanceTrack v1.0 • Built with ❤️
+        </p>
+      </div>
     </div>
   );
 }
@@ -804,10 +830,15 @@ export default function FinanceTracker() {
                 key={item.id}
                 onClick={() => setActiveView(item.id)}
                 className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all min-w-[52px] press-effect ${
-                  isActive ? 'bg-emerald-50 dark:bg-emerald-900/30' : ''
-                }`}
+                  isActive ? 'tab-bounce' : ''
+                } ${isActive ? 'bg-emerald-50 dark:bg-emerald-900/30' : ''}`}
               >
-                <Icon className={`h-5 w-5 transition-colors ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                <div className="relative">
+                  <Icon className={`h-5 w-5 transition-colors ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                  {isActive && (
+                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-emerald-500 badge-pulse" />
+                  )}
+                </div>
                 <span className={`text-[10px] ${isActive ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
                   {item.label}
                 </span>
@@ -819,10 +850,15 @@ export default function FinanceTracker() {
             <DropdownMenuTrigger asChild>
               <button
                 className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all min-w-[52px] press-effect ${
-                  ['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'bg-emerald-50 dark:bg-emerald-900/30' : ''
+                  ['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'tab-bounce bg-emerald-50 dark:bg-emerald-900/30' : ''
                 }`}
               >
-                <MoreHorizontal className={`h-5 w-5 ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                <div className="relative">
+                  <MoreHorizontal className={`h-5 w-5 ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                  {['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) && (
+                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-emerald-500 badge-pulse" />
+                  )}
+                </div>
                 <span className={`text-[10px] ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
                   More
                 </span>

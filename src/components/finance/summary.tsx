@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip as TooltipUI, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { api } from './api';
-import { DashboardData, Transaction } from './types';
+import { DashboardData, Transaction, ImportResult } from './types';
 import { useAppStore } from './store';
 import {
   BarChart,
@@ -26,6 +29,7 @@ import {
 import {
   FileText,
   Download,
+  Upload,
   TrendingUp,
   TrendingDown,
   DollarSign,
@@ -37,8 +41,11 @@ import {
   Wallet,
   Printer,
   Flame,
+  AlertTriangle,
+  CheckCircle2,
 } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, formatISO, getDay, isToday as isTodayFn, getDate } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 import { formatCurrency as formatCurrencyUtil } from './utils';
 
 const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#d946ef', '#6b7280'];
@@ -211,9 +218,16 @@ function SpendingCalendarHeatmap({
 
 export function SummaryView() {
   const { selectedMonth, selectedYear } = useAppStore();
+  const { toast } = useToast();
   const [data, setData] = useState<DashboardData | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [importFormat, setImportFormat] = useState<'csv' | 'json'>('json');
+  const [importData, setImportData] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -242,6 +256,44 @@ export function SummaryView() {
   }, [fetchData]);
 
   const [exporting, setExporting] = useState<'csv' | 'json' | null>(null);
+
+  const handleImport = async () => {
+    if (!importData.trim()) {
+      toast({ title: 'Validation Error', description: 'Please provide data to import', variant: 'destructive' });
+      return;
+    }
+    try {
+      setImporting(true);
+      const result = await api.importData(importData, importFormat);
+      setImportResult(result);
+      if (result.errors.length === 0) {
+        toast({ title: 'Import Complete', description: 'All data imported successfully!' });
+      } else {
+        toast({ title: 'Import Completed with Errors', description: `${result.errors.length} error(s) occurred`, variant: 'destructive' });
+      }
+      fetchData();
+    } catch (error) {
+      toast({ title: 'Import Failed', description: 'Failed to import data. Please check the format.', variant: 'destructive' });
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      setImportData(text);
+      if (file.name.endsWith('.csv')) {
+        setImportFormat('csv');
+      } else if (file.name.endsWith('.json')) {
+        setImportFormat('json');
+      }
+    };
+    reader.readAsText(file);
+  };
 
   const handleExport = async (format: 'csv' | 'json') => {
     try {
@@ -326,9 +378,22 @@ export function SummaryView() {
           </h2>
           <p className="text-sm text-muted-foreground">{monthName}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button variant="outline" size="sm" onClick={handlePrint} className="press-effect">
             <Printer className="h-4 w-4 mr-1" /> Print
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="press-effect"
+            onClick={() => {
+              setImportDialogOpen(true);
+              setImportResult(null);
+              setImportData('');
+            }}
+          >
+            <Upload className="h-4 w-4 mr-1" />
+            Import Data
           </Button>
           <Button
             size="sm"
@@ -569,6 +634,135 @@ export function SummaryView() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Import Dialog */}
+      <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Upload className="h-5 w-5 text-emerald-500 dark:text-emerald-400" />
+              Import Data
+            </DialogTitle>
+            <DialogDescription>Import your financial data from CSV or JSON files.</DialogDescription>
+          </DialogHeader>
+
+          {importResult ? (
+            <div className="space-y-4">
+              <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <span className="font-semibold">Import Summary</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                      <span className="text-muted-foreground">Accounts</span>
+                      <span className="font-semibold">{importResult.accounts}</span>
+                    </div>
+                    <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                      <span className="text-muted-foreground">Transactions</span>
+                      <span className="font-semibold">{importResult.transactions}</span>
+                    </div>
+                    <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                      <span className="text-muted-foreground">Categories</span>
+                      <span className="font-semibold">{importResult.categories}</span>
+                    </div>
+                    <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                      <span className="text-muted-foreground">Budgets</span>
+                      <span className="font-semibold">{importResult.budgets}</span>
+                    </div>
+                    <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                      <span className="text-muted-foreground">Goals</span>
+                      <span className="font-semibold">{importResult.goals}</span>
+                    </div>
+                    <div className="flex justify-between p-2 rounded-lg bg-muted/30">
+                      <span className="text-muted-foreground">Recurring</span>
+                      <span className="font-semibold">{importResult.recurring}</span>
+                    </div>
+                  </div>
+                  {importResult.errors.length > 0 && (
+                    <div className="mt-3">
+                      <div className="flex items-center gap-2 mb-2">
+                        <AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-400" />
+                        <span className="text-sm font-semibold text-amber-600 dark:text-amber-400">{importResult.errors.length} Error(s)</span>
+                      </div>
+                      <ScrollArea className="max-h-32">
+                        <div className="space-y-1">
+                          {importResult.errors.map((err, idx) => (
+                            <p key={idx} className="text-xs text-muted-foreground">{err}</p>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+              <Button
+                onClick={() => {
+                  setImportDialogOpen(false);
+                  setImportResult(null);
+                }}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect"
+              >
+                Done
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Format</label>
+                <Select value={importFormat} onValueChange={(v) => setImportFormat(v as 'csv' | 'json')}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="json">JSON</SelectItem>
+                    <SelectItem value="csv">CSV</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Upload File</label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".csv,.json"
+                  onChange={handleFileUpload}
+                  className="w-full text-sm text-muted-foreground file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-emerald-50 file:text-emerald-700 dark:file:bg-emerald-950/40 dark:file:text-emerald-400 hover:file:bg-emerald-100 dark:hover:file:bg-emerald-950/60 cursor-pointer"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Or Paste Data</label>
+                <textarea
+                  className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none font-mono text-xs"
+                  placeholder={importFormat === 'json' ? '{"accounts": [...], "transactions": [...]}' : 'ACCOUNTS\nID,Name,Type,...\n1,My Account,BANK,...'}
+                  value={importData}
+                  onChange={(e) => setImportData(e.target.value)}
+                  rows={6}
+                />
+              </div>
+
+              <Button
+                onClick={handleImport}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect"
+                disabled={importing || !importData.trim()}
+              >
+                {importing ? (
+                  <>
+                    <span className="animate-spin mr-2">⏳</span> Importing...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-1" /> Import
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Account Summary */}
       <Card className="border-0">
