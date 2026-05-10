@@ -237,4 +237,122 @@
     outline: 2px solid #10b981;
     outline-offset: 2px;
   }
+
+  /* === NUMBER COUNTER ANIMATION === */
+  .animate-count-up {
+    animation: countUp 0.6s ease-out forwards;
+  }
+  @keyframes countUp {
+    0% { opacity: 0; transform: translateY(10px); }
+    60% { opacity: 1; transform: translateY(-2px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === STAGGER FADE-IN FOR GRID CHILDREN === */
+  .stagger-children > * {
+    animation: staggerFadeIn 0.4s ease-out both;
+  }
+  .stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger-children > *:nth-child(2) { animation-delay: 60ms; }
+  .stagger-children > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger-children > *:nth-child(4) { animation-delay: 180ms; }
+  .stagger-children > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger-children > *:nth-child(6) { animation-delay: 300ms; }
+  .stagger-children > *:nth-child(7) { animation-delay: 360ms; }
+  .stagger-children > *:nth-child(8) { animation-delay: 420ms; }
+  @keyframes staggerFadeIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* === SKELETON SHIMMER EFFECT === */
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background: oklch(0.92 0 0 / 60%);
+    border-radius: 0.75rem;
+  }
+  .dark .skeleton-shimmer {
+    background: oklch(0.25 0 0 / 50%);
+  }
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      oklch(1 0 0 / 40%) 50%,
+      transparent 100%
+    );
+    animation: skeletonShimmer 1.8s ease-in-out infinite;
+  }
+  .dark .skeleton-shimmer::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      oklch(1 0 0 / 8%) 50%,
+      transparent 100%
+    );
+  }
+  @keyframes skeletonShimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* === CARD HOVER GLOW (EMERALD) === */
+  .card-glow {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-glow:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 8px 25px -5px oklch(0 0 0 / 10%),
+      0 0 20px -5px oklch(0.7 0.17 162 / 15%);
+  }
+  .dark .card-glow:hover {
+    box-shadow:
+      0 8px 25px -5px oklch(0 0 0 / 25%),
+      0 0 20px -5px oklch(0.7 0.17 162 / 8%);
+  }
+
+  /* === SMOOTH PAGE TRANSITIONS (improved fadeIn with scale) === */
+  .animate-pageIn {
+    animation: pageIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes pageIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  /* === RIPPLE EFFECT FOR BUTTONS === */
+  .ripple {
+    position: relative;
+    overflow: hidden;
+  }
+  .ripple::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: oklch(1 0 0 / 30%);
+    transform: translate(-50%, -50%);
+    transition: width 0.5s ease, height 0.5s ease, opacity 0.5s ease;
+    opacity: 0;
+  }
+  .ripple:active::after {
+    width: 200%;
+    height: 200%;
+    opacity: 1;
+    transition: 0s;
+  }
 }

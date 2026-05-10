@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Tooltip as TooltipUI, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { api } from './api';
 import { DashboardData, Transaction } from './types';
 import { useAppStore } from './store';
@@ -35,8 +36,9 @@ import {
   PieChart as PieChartIcon,
   Wallet,
   Printer,
+  Flame,
 } from 'lucide-react';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, formatISO } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, formatISO, getDay, isToday as isTodayFn, getDate } from 'date-fns';
 import { formatCurrency as formatCurrencyUtil } from './utils';
 
 const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#d946ef', '#6b7280'];
@@ -44,6 +46,167 @@ const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#e
 function formatCurrency(amount: number): string {
   const { currency, currencySymbol } = useAppStore.getState();
   return formatCurrencyUtil(amount, currency, currencySymbol);
+}
+
+// Spending Calendar Heatmap Component
+function SpendingCalendarHeatmap({
+  dailySpending,
+  selectedMonth,
+  selectedYear,
+}: {
+  dailySpending: Record<string, number>;
+  selectedMonth: number;
+  selectedYear: number;
+}) {
+  const monthStart = startOfMonth(new Date(selectedYear, selectedMonth - 1));
+  const monthEnd = endOfMonth(new Date(selectedYear, selectedMonth - 1));
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+
+  // Calculate spending thresholds
+  const spendingValues = Object.values(dailySpending).filter((v) => v > 0);
+  const maxSpending = spendingValues.length > 0 ? Math.max(...spendingValues) : 0;
+  const avgSpending = spendingValues.length > 0
+    ? spendingValues.reduce((a, b) => a + b, 0) / spendingValues.length
+    : 0;
+
+  // Get the day of week for the 1st of the month (0=Sun, 6=Sat)
+  const firstDayOfWeek = getDay(monthStart);
+  const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+  // Get cell color based on spending amount
+  const getCellColor = (amount: number): string => {
+    if (amount === 0) return 'bg-muted/40 dark:bg-muted/20';
+    if (amount <= avgSpending * 0.5) return 'bg-emerald-200 dark:bg-emerald-800/50';
+    if (amount <= avgSpending) return 'bg-emerald-400/70 dark:bg-emerald-600/50';
+    if (amount <= avgSpending * 1.5) return 'bg-amber-300/80 dark:bg-amber-600/50';
+    return 'bg-rose-400/80 dark:bg-rose-600/50';
+  };
+
+  // Get text color based on spending amount
+  const getTextColor = (amount: number): string => {
+    if (amount === 0) return 'text-muted-foreground/50';
+    if (amount <= avgSpending * 0.5) return 'text-emerald-700 dark:text-emerald-300';
+    if (amount <= avgSpending) return 'text-white';
+    if (amount <= avgSpending * 1.5) return 'text-amber-900 dark:text-amber-100';
+    return 'text-white';
+  };
+
+  // Build calendar grid with leading empty cells
+  const calendarCells: (number | null)[] = [];
+  for (let i = 0; i < firstDayOfWeek; i++) {
+    calendarCells.push(null);
+  }
+  daysInMonth.forEach((day) => {
+    calendarCells.push(getDate(day));
+  });
+
+  // Check if a date is today
+  const today = new Date();
+  const isCurrentMonth = selectedMonth === today.getMonth() + 1 && selectedYear === today.getFullYear();
+
+  return (
+    <Card className="border-0 bg-card/80 backdrop-blur hover-lift">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <Flame className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
+          Spending Calendar
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Daily spending intensity for {format(monthStart, 'MMMM yyyy')}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {/* Day-of-week headers */}
+        <div className="grid grid-cols-7 gap-1 mb-1">
+          {dayLabels.map((label, i) => (
+            <div
+              key={`header-${i}`}
+              className="text-center text-[10px] font-semibold text-muted-foreground py-1"
+            >
+              {label}
+            </div>
+          ))}
+        </div>
+
+        {/* Calendar grid */}
+        <div className="grid grid-cols-7 gap-1">
+          {calendarCells.map((dayNum, idx) => {
+            if (dayNum === null) {
+              return <div key={`empty-${idx}`} className="aspect-square" />;
+            }
+
+            const dayStr = dayNum.toString();
+            const amount = dailySpending[dayStr] || 0;
+            const dayDate = new Date(selectedYear, selectedMonth - 1, dayNum);
+            const isTodayCell = isCurrentMonth && isTodayFn(dayDate);
+
+            return (
+              <TooltipUI key={`day-${dayNum}`}>
+                <TooltipTrigger asChild>
+                  <div
+                    className={`
+                      aspect-square rounded-md flex items-center justify-center text-xs font-medium
+                      cursor-default transition-all duration-150
+                      ${getCellColor(amount)}
+                      ${getTextColor(amount)}
+                      ${isTodayCell ? 'ring-2 ring-emerald-500 ring-offset-1 ring-offset-background dark:ring-offset-background' : ''}
+                      hover:scale-110 hover:z-10
+                    `}
+                  >
+                    {dayNum}
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="top"
+                  className="text-xs bg-card border border-border shadow-lg rounded-lg px-3 py-2"
+                >
+                  <p className="font-semibold">{format(dayDate, 'EEE, MMM d')}</p>
+                  <p className={amount > 0 ? 'text-rose-500 dark:text-rose-400' : 'text-muted-foreground'}>
+                    {amount > 0 ? formatCurrency(amount) : 'No spending'}
+                  </p>
+                </TooltipContent>
+              </TooltipUI>
+            );
+          })}
+        </div>
+
+        {/* Color legend */}
+        <div className="flex items-center justify-center gap-3 mt-3 pt-3 border-t border-border/50">
+          <span className="text-[10px] text-muted-foreground">Less</span>
+          <div className="flex items-center gap-1">
+            <div className="h-3 w-3 rounded-sm bg-muted/40 dark:bg-muted/20" title="No spending" />
+            <div className="h-3 w-3 rounded-sm bg-emerald-200 dark:bg-emerald-800/50" title="Low" />
+            <div className="h-3 w-3 rounded-sm bg-emerald-400/70 dark:bg-emerald-600/50" title="Moderate" />
+            <div className="h-3 w-3 rounded-sm bg-amber-300/80 dark:bg-amber-600/50" title="Medium" />
+            <div className="h-3 w-3 rounded-sm bg-rose-400/80 dark:bg-rose-600/50" title="High" />
+          </div>
+          <span className="text-[10px] text-muted-foreground">More</span>
+        </div>
+
+        {/* Summary stats */}
+        <div className="grid grid-cols-3 gap-2 mt-3">
+          <div className="text-center p-2 rounded-lg bg-muted/30">
+            <p className="text-[10px] text-muted-foreground">Max Day</p>
+            <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
+              {maxSpending > 0 ? formatCurrency(maxSpending) : '-'}
+            </p>
+          </div>
+          <div className="text-center p-2 rounded-lg bg-muted/30">
+            <p className="text-[10px] text-muted-foreground">Avg Day</p>
+            <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
+              {avgSpending > 0 ? formatCurrency(avgSpending) : '-'}
+            </p>
+          </div>
+          <div className="text-center p-2 rounded-lg bg-muted/30">
+            <p className="text-[10px] text-muted-foreground">Active Days</p>
+            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              {spendingValues.length}/{daysInMonth.length}
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export function SummaryView() {
@@ -78,36 +241,17 @@ export function SummaryView() {
     fetchData();
   }, [fetchData]);
 
-  const handleExport = () => {
-    if (!data) return;
+  const [exporting, setExporting] = useState<'csv' | 'json' | null>(null);
 
-    const monthName = format(new Date(selectedYear, selectedMonth - 1), 'MMMM yyyy');
-    let csvContent = `FinanceTrack Report - ${monthName}\n\n`;
-    csvContent += `SUMMARY\n`;
-    csvContent += `Total Balance,${data.totalBalance}\n`;
-    csvContent += `Total Income,${data.totalIncome}\n`;
-    csvContent += `Total Expenses,${data.totalExpenses}\n`;
-    csvContent += `Net Savings,${data.netSavings}\n`;
-    csvContent += `Savings Rate,${data.totalIncome > 0 ? Math.round((data.netSavings / data.totalIncome) * 100) : 0}%\n\n`;
-
-    csvContent += `EXPENSES BY CATEGORY\n`;
-    csvContent += `Category,Amount\n`;
-    data.expensesByCategory.forEach((cat) => {
-      csvContent += `${cat.categoryName},${cat.total}\n`;
-    });
-
-    csvContent += `\nTRANSACTIONS\n`;
-    csvContent += `Date,Type,Description,Category,Account,Amount\n`;
-    transactions.forEach((txn) => {
-      csvContent += `${format(new Date(txn.date), 'yyyy-MM-dd')},${txn.type},${txn.description},${txn.category.name},${txn.account.name},${txn.amount}\n`;
-    });
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `finance-report-${format(new Date(selectedYear, selectedMonth - 1), 'yyyy-MM')}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+  const handleExport = async (format: 'csv' | 'json') => {
+    try {
+      setExporting(format);
+      await api.exportData(format);
+    } catch (error) {
+      console.error('Export failed:', error);
+    } finally {
+      setExporting(null);
+    }
   };
 
   const handlePrint = () => {
@@ -116,14 +260,19 @@ export function SummaryView() {
 
   if (loading || !data) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-10 bg-muted rounded-xl w-48" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="space-y-4">
+        <div className="h-10 skeleton-shimmer rounded-xl w-48" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 stagger-children">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 bg-muted rounded-xl" />
+            <div key={i} className="h-24 skeleton-shimmer rounded-xl" />
           ))}
         </div>
-        <div className="h-72 bg-muted rounded-xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 stagger-children">
+          <div className="h-40 skeleton-shimmer rounded-xl" />
+          <div className="h-40 skeleton-shimmer rounded-xl" />
+          <div className="h-40 skeleton-shimmer rounded-xl" />
+        </div>
+        <div className="h-72 skeleton-shimmer rounded-xl" />
       </div>
     );
   }
@@ -181,8 +330,24 @@ export function SummaryView() {
           <Button variant="outline" size="sm" onClick={handlePrint} className="press-effect">
             <Printer className="h-4 w-4 mr-1" /> Print
           </Button>
-          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 press-effect" onClick={handleExport}>
-            <Download className="h-4 w-4 mr-1" /> Export CSV
+          <Button
+            size="sm"
+            variant="outline"
+            className="press-effect"
+            onClick={() => handleExport('csv')}
+            disabled={exporting !== null}
+          >
+            <Download className="h-4 w-4 mr-1" />
+            {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
+          </Button>
+          <Button
+            size="sm"
+            className="bg-emerald-600 hover:bg-emerald-700 press-effect"
+            onClick={() => handleExport('json')}
+            disabled={exporting !== null}
+          >
+            <Download className="h-4 w-4 mr-1" />
+            {exporting === 'json' ? 'Exporting...' : 'Export JSON'}
           </Button>
         </div>
       </div>
@@ -324,6 +489,13 @@ export function SummaryView() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Spending Calendar Heatmap */}
+      <SpendingCalendarHeatmap
+        dailySpending={data.dailySpending}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+      />
 
       {/* Full Month Daily Chart */}
       <Card className="border-0 bg-card/80 backdrop-blur hover-lift">

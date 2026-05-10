@@ -93,6 +93,24 @@ export const api = {
     return fetchAPI<DashboardData>(`/dashboard${query}`);
   },
 
+  // Export
+  exportData: async (format: 'csv' | 'json'): Promise<void> => {
+    const res = await fetch(`${API_BASE}/export?format=${format}`);
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({ error: 'Export failed' }));
+      throw new Error(error.error || 'Export failed');
+    }
+    const blob = await res.blob();
+    const contentDisposition = res.headers.get('Content-Disposition') || '';
+    const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+    const filename = filenameMatch ? filenameMatch[1] : `finance-export.${format}`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  },
+
   // Seed
   seedDatabase: () =>
     fetchAPI<{ success: boolean }>('/seed', { method: 'POST' }),

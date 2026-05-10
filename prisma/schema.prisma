@@ -41,6 +41,7 @@ model Transaction {
   amount      Float
   type        String   // INCOME, EXPENSE
   description String
+  notes       String?
   date        DateTime
   accountId   String
   categoryId  String

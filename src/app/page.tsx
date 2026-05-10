@@ -13,6 +13,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
   LayoutDashboard,
@@ -36,13 +38,41 @@ import {
   Loader2,
   Settings,
   RotateCcw,
+  Bell,
+  AlertTriangle,
+  CreditCard,
+  TrendingUp,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react';
 import { format, addMonths, subMonths } from 'date-fns';
 import { useTheme } from 'next-themes';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CURRENCY_MAP, CurrencyCode } from '@/components/finance/store';
-import { Budget, Account } from '@/components/finance/types';
+import { Budget, Account, Goal, RecurringTransaction } from '@/components/finance/types';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { formatDistanceToNow } from 'date-fns';
+import { formatCurrency as formatCurrencyUtil } from '@/components/finance/utils';
+
+// Notification types
+interface Notification {
+  id: string;
+  type: 'alert' | 'reminder' | 'milestone';
+  icon: typeof Bell;
+  iconColor: string;
+  iconBg: string;
+  title: string;
+  description: string;
+  timestamp: string;
+  navigateTo: ViewType;
+  read: boolean;
+}
+
+function formatCurrency(amount: number): string {
+  const { currency, currencySymbol } = useAppStore.getState();
+  return formatCurrencyUtil(amount, currency, currencySymbol);
+}
 
 // Dynamic imports to reduce initial bundle size and prevent OOM during compilation
 const DashboardView = dynamic(() => import('@/components/finance/dashboard').then(m => ({ default: m.DashboardView })), { ssr: false, loading: () => <ViewLoader /> });
@@ -252,6 +282,103 @@ function SettingsDialogContent({ currency, setCurrency, resetting, onResetData }
   );
 }
 
+interface NotificationDropdownContentProps {
+  notifications: Notification[];
+  onNotificationClick: (notification: Notification) => void;
+  onMarkAllRead: () => void;
+  unreadCount: number;
+}
+
+function NotificationDropdownContent({ notifications, onNotificationClick, onMarkAllRead, unreadCount }: NotificationDropdownContentProps) {
+  const alertNotifs = notifications.filter((n) => n.type === 'alert');
+  const reminderNotifs = notifications.filter((n) => n.type === 'reminder');
+  const milestoneNotifs = notifications.filter((n) => n.type === 'milestone');
+
+  const formatTimestamp = (ts: string) => {
+    try {
+      return formatDistanceToNow(new Date(ts), { addSuffix: true });
+    } catch {
+      return '';
+    }
+  };
+
+  const renderGroup = (label: string, Icon: typeof Bell, items: Notification[]) => {
+    if (items.length === 0) return null;
+    return (
+      <>
+        <DropdownMenuLabel className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-2">
+          <Icon className="h-3.5 w-3.5" />
+          {label}
+          <span className="ml-auto bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] font-medium">{items.length}</span>
+        </DropdownMenuLabel>
+        {items.map((n) => {
+          const NIcon = n.icon;
+          return (
+            <DropdownMenuItem
+              key={n.id}
+              className={`flex items-start gap-3 px-3 py-2.5 cursor-pointer transition-colors ${!n.read ? 'bg-muted/50' : ''}`}
+              onClick={() => onNotificationClick(n)}
+            >
+              <div className={`h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 ${n.iconBg}`}>
+                <NIcon className={`h-4 w-4 ${n.iconColor}`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium truncate">{n.title}</p>
+                  {!n.read && (
+                    <div className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{n.description}</p>
+                <p className="text-[10px] text-muted-foreground/60 mt-1">{formatTimestamp(n.timestamp)}</p>
+              </div>
+            </DropdownMenuItem>
+          );
+        })}
+      </>
+    );
+  };
+
+  return (
+    <ScrollArea className="max-h-[400px]">
+      <div className="flex items-center justify-between px-3 py-2.5 border-b">
+        <div className="flex items-center gap-2">
+          <Bell className="h-4 w-4 text-emerald-500" />
+          <span className="text-sm font-semibold">Notifications</span>
+          {unreadCount > 0 && (
+            <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 rounded-full px-1.5 py-0.5 text-[10px] font-semibold">{unreadCount} new</span>
+          )}
+        </div>
+        {unreadCount > 0 && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onMarkAllRead(); }}
+            className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors press-effect"
+          >
+            Mark all read
+          </button>
+        )}
+      </div>
+      {notifications.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-8 px-4">
+          <div className="h-12 w-12 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center mb-3">
+            <Bell className="h-6 w-6 text-emerald-500" />
+          </div>
+          <p className="text-sm font-medium">All caught up!</p>
+          <p className="text-xs text-muted-foreground mt-1">No new notifications right now</p>
+        </div>
+      ) : (
+        <>
+          {renderGroup('Alerts', AlertTriangle, alertNotifs)}
+          {alertNotifs.length > 0 && (reminderNotifs.length > 0 || milestoneNotifs.length > 0) && <DropdownMenuSeparator />}
+          {renderGroup('Reminders', Clock, reminderNotifs)}
+          {reminderNotifs.length > 0 && milestoneNotifs.length > 0 && <DropdownMenuSeparator />}
+          {renderGroup('Milestones', CheckCircle2, milestoneNotifs)}
+        </>
+      )}
+    </ScrollArea>
+  );
+}
+
 export default function FinanceTracker() {
   const {
     activeView,
@@ -269,6 +396,9 @@ export default function FinanceTracker() {
   const [resetting, setResetting] = useState(false);
   const [budgets, setBudgets] = useState<(Budget & { spent?: number; percentage?: number })[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [recurring, setRecurring] = useState<RecurringTransaction[]>([]);
+  const [notificationsRead, setNotificationsRead] = useState<Set<string>>(new Set());
 
   // Seed database on first load
   useEffect(() => {
@@ -279,30 +409,162 @@ export default function FinanceTracker() {
     });
   }, []);
 
-  // Fetch budgets and accounts for notification badges
+  // Fetch budgets, accounts, goals, and recurring for notifications
   useEffect(() => {
     const fetchBadgeData = async () => {
       try {
-        const [budgetsData, accountsData] = await Promise.all([
+        const [budgetsData, accountsData, goalsData, recurringData] = await Promise.all([
           api.getBudgets({ month: String(selectedMonth), year: String(selectedYear) }),
           api.getAccounts(),
+          api.getGoals(),
+          api.getRecurringTransactions(),
         ]);
         setBudgets(budgetsData);
         setAccounts(accountsData);
+        setGoals(goalsData);
+        setRecurring(recurringData);
       } catch {
-        // Silently fail for badges
+        // Silently fail for notifications
       }
     };
     fetchBadgeData();
   }, [selectedMonth, selectedYear]);
 
-  // Compute notification badges
+  // Compute notifications from all financial data
+  const notifications = useMemo<Notification[]>(() => {
+    const now = new Date();
+    const result: Notification[] = [];
+
+    // Budget alerts (categories > 80% used)
+    budgets.forEach((b) => {
+      if ((b.percentage ?? 0) >= 80) {
+        result.push({
+          id: `budget-${b.id}`,
+          type: 'alert',
+          icon: AlertTriangle,
+          iconColor: (b.percentage ?? 0) >= 100 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400',
+          iconBg: (b.percentage ?? 0) >= 100 ? 'bg-rose-100 dark:bg-rose-900/40' : 'bg-amber-100 dark:bg-amber-900/40',
+          title: (b.percentage ?? 0) >= 100 ? 'Budget Exceeded!' : 'Budget Warning',
+          description: `${b.category.name}: ${b.percentage}% used (${formatCurrency(b.spent ?? 0)} / ${formatCurrency(b.amount)})`,
+          timestamp: now.toISOString(),
+          navigateTo: 'budgets',
+          read: notificationsRead.has(`budget-${b.id}`),
+        });
+      }
+    });
+
+    // Credit card debt alerts
+    accounts.filter((a) => a.type === 'CREDIT_CARD' && a.balance > 0).forEach((a) => {
+      result.push({
+        id: `credit-${a.id}`,
+        type: 'alert',
+        icon: CreditCard,
+        iconColor: 'text-rose-600 dark:text-rose-400',
+        iconBg: 'bg-rose-100 dark:bg-rose-900/40',
+        title: 'Credit Card Balance',
+        description: `${a.name} has an outstanding balance of ${formatCurrency(a.balance)}`,
+        timestamp: now.toISOString(),
+        navigateTo: 'accounts',
+        read: notificationsRead.has(`credit-${a.id}`),
+      });
+    });
+
+    // Low savings rate alert
+    const totalIncome = accounts.reduce((sum, a) => sum + (a.type !== 'CREDIT_CARD' ? a.balance : 0), 0);
+    const totalExpenses = budgets.reduce((sum, b) => sum + (b.spent ?? 0), 0);
+    const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalExpenses) / totalIncome) * 100) : 0;
+    if (savingsRate < 20 && totalIncome > 0) {
+      result.push({
+        id: 'savings-rate-low',
+        type: 'alert',
+        icon: TrendingUp,
+        iconColor: 'text-orange-600 dark:text-orange-400',
+        iconBg: 'bg-orange-100 dark:bg-orange-900/40',
+        title: 'Low Savings Rate',
+        description: `Your savings rate is ${savingsRate}% — aim for at least 20%`,
+        timestamp: now.toISOString(),
+        navigateTo: 'dashboard',
+        read: notificationsRead.has('savings-rate-low'),
+      });
+    }
+
+    // Recurring transaction reminders
+    recurring.filter((r) => r.isActive).forEach((r) => {
+      const nextRun = r.nextRunAt ? new Date(r.nextRunAt) : null;
+      if (nextRun) {
+        const daysUntil = Math.ceil((nextRun.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (daysUntil <= 7 && daysUntil >= 0) {
+          result.push({
+            id: `recurring-${r.id}`,
+            type: 'reminder',
+            icon: Clock,
+            iconColor: 'text-teal-600 dark:text-teal-400',
+            iconBg: 'bg-teal-100 dark:bg-teal-900/40',
+            title: 'Upcoming Transaction',
+            description: `${r.description || r.category.name}: ${formatCurrency(r.amount)} ${r.type === 'INCOME' ? 'income' : 'expense'} ${daysUntil === 0 ? 'today' : `in ${daysUntil} day${daysUntil > 1 ? 's' : ''}`}`,
+            timestamp: nextRun.toISOString(),
+            navigateTo: 'recurring',
+            read: notificationsRead.has(`recurring-${r.id}`),
+          });
+        }
+      }
+    });
+
+    // Goal completion notifications
+    goals.forEach((g) => {
+      const progress = g.targetAmount > 0 ? Math.round((g.currentAmount / g.targetAmount) * 100) : 0;
+      if (progress >= 100) {
+        result.push({
+          id: `goal-complete-${g.id}`,
+          type: 'milestone',
+          icon: CheckCircle2,
+          iconColor: 'text-emerald-600 dark:text-emerald-400',
+          iconBg: 'bg-emerald-100 dark:bg-emerald-900/40',
+          title: 'Goal Achieved! 🎉',
+          description: `Congratulations! You've reached your "${g.name}" goal of ${formatCurrency(g.targetAmount)}`,
+          timestamp: g.updatedAt,
+          navigateTo: 'goals',
+          read: notificationsRead.has(`goal-complete-${g.id}`),
+        });
+      } else if (progress >= 75) {
+        result.push({
+          id: `goal-near-${g.id}`,
+          type: 'milestone',
+          icon: Target,
+          iconColor: 'text-teal-600 dark:text-teal-400',
+          iconBg: 'bg-teal-100 dark:bg-teal-900/40',
+          title: 'Almost There!',
+          description: `${g.name} is ${progress}% complete — ${formatCurrency(g.targetAmount - g.currentAmount)} to go`,
+          timestamp: g.updatedAt,
+          navigateTo: 'goals',
+          read: notificationsRead.has(`goal-near-${g.id}`),
+        });
+      }
+    });
+
+    // Sort: alerts first, then reminders, then milestones
+    const typeOrder = { alert: 0, reminder: 1, milestone: 2 };
+    result.sort((a, b) => typeOrder[a.type] - typeOrder[b.type]);
+
+    return result;
+  }, [budgets, accounts, goals, recurring, notificationsRead]);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const handleMarkAllRead = () => {
+    setNotificationsRead(new Set(notifications.map((n) => n.id)));
+  };
+
+  const handleNotificationClick = (notification: Notification) => {
+    setNotificationsRead((prev) => new Set([...prev, notification.id]));
+    setActiveView(notification.navigateTo);
+  };
+
+  // Compute sidebar badges from notifications
   const badges = useMemo<Record<string, 'amber' | 'red' | null>>(() => {
     const result: Record<string, 'amber' | 'red' | null> = {};
-    // Budgets: amber dot if any budget is > 80%
     const hasOverBudget = budgets.some((b) => (b.percentage ?? 0) > 80);
     if (hasOverBudget) result.budgets = 'amber';
-    // Accounts: red dot if any credit card has outstanding balance
     const hasCreditCardDebt = accounts.some((a) => a.type === 'CREDIT_CARD' && a.balance > 0);
     if (hasCreditCardDebt) result.accounts = 'red';
     return result;
@@ -402,8 +664,29 @@ export default function FinanceTracker() {
                 </h2>
               </div>
 
-              {/* Theme Toggle + Month Navigator - Mobile */}
+              {/* Notifications + Theme Toggle + Month Navigator - Mobile */}
               <div className="flex items-center gap-1 lg:hidden">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 press-effect relative">
+                      <Bell className="h-4 w-4" />
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-background">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                      <span className="sr-only">Notifications</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-80 p-0">
+                    <NotificationDropdownContent
+                      notifications={notifications}
+                      onNotificationClick={handleNotificationClick}
+                      onMarkAllRead={handleMarkAllRead}
+                      unreadCount={unreadCount}
+                    />
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
                   <DialogTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8 press-effect">
@@ -440,8 +723,29 @@ export default function FinanceTracker() {
                 </Button>
               </div>
 
-              {/* Theme Toggle + Month Navigator - Desktop */}
+              {/* Notifications + Theme Toggle + Month Navigator - Desktop */}
               <div className="hidden lg:flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 press-effect relative">
+                      <Bell className="h-4 w-4" />
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-background">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                      <span className="sr-only">Notifications</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-96 p-0">
+                    <NotificationDropdownContent
+                      notifications={notifications}
+                      onNotificationClick={handleNotificationClick}
+                      onMarkAllRead={handleMarkAllRead}
+                      unreadCount={unreadCount}
+                    />
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
                   <DialogTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8 press-effect">

@@ -23,6 +23,7 @@ import {
   Pencil,
   ChevronDown,
   ChevronUp,
+  StickyNote,
 } from 'lucide-react';
 import { format, isToday, isYesterday, isSameDay } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -43,6 +44,7 @@ interface TransactionFormData {
   amount: string;
   type: TransactionType;
   description: string;
+  notes: string;
   date: string;
   accountId: string;
   categoryId: string;
@@ -52,6 +54,7 @@ const emptyForm: TransactionFormData = {
   amount: '',
   type: 'EXPENSE',
   description: '',
+  notes: '',
   date: new Date().toISOString().split('T')[0],
   accountId: '',
   categoryId: '',
@@ -120,6 +123,7 @@ export function TransactionsView() {
         amount: parseFloat(form.amount),
         type: form.type,
         description: form.description,
+        notes: form.notes || undefined,
         date: form.date,
         accountId: form.accountId,
         categoryId: form.categoryId,
@@ -156,6 +160,7 @@ export function TransactionsView() {
         amount: parseFloat(editForm.amount),
         type: editForm.type,
         description: editForm.description,
+        notes: editForm.notes || undefined,
         date: editForm.date,
         accountId: editForm.accountId,
         categoryId: editForm.categoryId,
@@ -250,6 +255,13 @@ export function TransactionsView() {
         placeholder="Description"
         value={formData.description}
         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+      />
+      <textarea
+        className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+        placeholder="Notes (optional)"
+        value={formData.notes}
+        onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+        rows={2}
       />
       <Input
         type="date"
@@ -459,6 +471,12 @@ export function TransactionsView() {
                                 </div>
                                 <div className="flex items-center gap-2 mt-0.5">
                                   <span className="text-xs text-muted-foreground">{txn.account.name}</span>
+                                  {txn.notes && (
+                                    <span className="flex items-center gap-1 text-xs text-muted-foreground/70">
+                                      <StickyNote className="h-3 w-3" />
+                                      <span className="truncate max-w-[120px]">{txn.notes}</span>
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                               <div className="flex items-center gap-2 flex-shrink-0">
@@ -476,6 +494,7 @@ export function TransactionsView() {
                                         amount: txn.amount.toString(),
                                         type: txn.type,
                                         description: txn.description,
+                                        notes: txn.notes || '',
                                         date: new Date(txn.date).toISOString().split('T')[0],
                                         accountId: txn.accountId,
                                         categoryId: txn.categoryId,

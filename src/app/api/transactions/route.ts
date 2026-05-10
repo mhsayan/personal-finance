@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { amount, type, description, date, accountId, categoryId } = body;
+    const { amount, type, description, notes, date, accountId, categoryId } = body;
 
     if (!amount || !type || !date || !accountId || !categoryId) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
         amount: parseFloat(amount),
         type,
         description: description || '',
+        notes: notes || null,
         date: new Date(date),
         accountId,
         categoryId,
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { id, amount, type, description, date, accountId, categoryId } = body;
+    const { id, amount, type, description, notes, date, accountId, categoryId } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });
@@ -105,6 +106,7 @@ export async function PUT(request: NextRequest) {
         amount: amount !== undefined ? parseFloat(amount) : undefined,
         type: type || undefined,
         description: description !== undefined ? description : undefined,
+        notes: notes !== undefined ? (notes || null) : undefined,
         date: date ? new Date(date) : undefined,
         accountId: accountId || undefined,
         categoryId: categoryId || undefined,

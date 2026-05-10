@@ -6,7 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api } from './api';
-import { DashboardData, Goal, Account, Transaction } from './types';
+import { DashboardData, Goal, Account, Transaction, RecurringTransaction } from './types';
 import { useAppStore } from './store';
 import {
   BarChart,
@@ -45,6 +45,13 @@ import {
   AlertCircle,
   Zap,
   BarChart3,
+  TrendingUpIcon,
+  Repeat,
+  CircleDollarSign,
+  Lightbulb,
+  CheckCircle2,
+  XCircle,
+  Sparkles,
 } from 'lucide-react';
 import { format, formatDistanceToNow, isToday, isYesterday, subDays } from 'date-fns';
 import { formatCurrency as formatCurrencyUtil, getRelativeTime as getRelativeTimeUtil } from './utils';
@@ -54,6 +61,191 @@ const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#e
 function formatCurrency(amount: number): string {
   const { currency, currencySymbol } = useAppStore.getState();
   return formatCurrencyUtil(amount, currency, currencySymbol);
+}
+
+// Cash Flow Forecast Widget
+function CashFlowForecastWidget({
+  data,
+  recurring,
+  selectedMonth,
+  selectedYear,
+  onNavigateToRecurring,
+}: {
+  data: DashboardData;
+  recurring: RecurringTransaction[];
+  selectedMonth: number;
+  selectedYear: number;
+  onNavigateToRecurring: () => void;
+}) {
+  // Calculate projected income and expenses for the rest of the month based on recurring transactions
+  const now = new Date();
+  const isCurrentMonth = selectedMonth === now.getMonth() + 1 && selectedYear === now.getFullYear();
+  const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+  const daysRemaining = isCurrentMonth ? daysInMonth - now.getDate() : daysInMonth;
+
+  // Calculate projected amounts from active recurring transactions
+  const projectedIncome = recurring
+    .filter((r) => r.isActive && r.type === 'INCOME')
+    .reduce((sum, r) => {
+      const occurrences = getProjectedOccurrences(r, selectedMonth, selectedYear, isCurrentMonth, now);
+      return sum + r.amount * occurrences;
+    }, 0);
+
+  const projectedExpenses = recurring
+    .filter((r) => r.isActive && r.type === 'EXPENSE')
+    .reduce((sum, r) => {
+      const occurrences = getProjectedOccurrences(r, selectedMonth, selectedYear, isCurrentMonth, now);
+      return sum + r.amount * occurrences;
+    }, 0);
+
+  const totalBudget = data.budgetProgress.reduce((sum, b) => sum + b.amount, 0);
+  const totalSpent = data.budgetProgress.reduce((sum, b) => sum + b.spent, 0);
+  const remainingBudget = Math.max(totalBudget - totalSpent, 0);
+  const netCashFlow = projectedIncome - projectedExpenses;
+
+  const chartData = [
+    { name: 'Committed Income', value: Math.round(projectedIncome * 100) / 100, fill: '#10b981' },
+    { name: 'Committed Expenses', value: Math.round(projectedExpenses * 100) / 100, fill: '#ef4444' },
+    { name: 'Remaining Budget', value: Math.round(remainingBudget * 100) / 100, fill: '#f59e0b' },
+  ];
+
+  const monthName = format(new Date(selectedYear, selectedMonth - 1), 'MMMM');
+
+  return (
+    <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-emerald-950/10 backdrop-blur overflow-hidden">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-sm">
+              <TrendingUp className="h-4 w-4 text-white" />
+            </div>
+            Cash Flow Forecast
+          </CardTitle>
+          <Button variant="ghost" size="sm" className="text-xs text-emerald-600 dark:text-emerald-400 h-7 press-effect" onClick={onNavigateToRecurring}>
+            <Repeat className="h-3 w-3 mr-1" />
+            Manage Recurring
+          </Button>
+        </div>
+        <CardDescription className="text-xs">
+          Projected for the rest of {monthName} ({daysRemaining} day{daysRemaining !== 1 ? 's' : ''} remaining)
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Bar Chart */}
+          <div className="h-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} barSize={48}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 10 }}
+                  stroke="var(--muted-foreground)"
+                  interval={0}
+                  angle={-15}
+                  textAnchor="end"
+                  height={50}
+                />
+                <YAxis tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--card)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    boxShadow: '0 8px 30px rgba(0,0,0,0.12)',
+                    padding: '10px 14px',
+                  }}
+                  formatter={(value: number) => formatCurrency(value)}
+                />
+                <Bar dataKey="value" radius={[8, 8, 0, 0]} name="Amount">
+                  {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Summary Stats */}
+          <div className="flex flex-col justify-center gap-3">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-100/60 dark:bg-emerald-900/30">
+              <div className="h-9 w-9 rounded-lg bg-emerald-200 dark:bg-emerald-800 flex items-center justify-center flex-shrink-0">
+                <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-300" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-muted-foreground">Projected Income</p>
+                <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(projectedIncome)}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-rose-100/60 dark:bg-rose-900/30">
+              <div className="h-9 w-9 rounded-lg bg-rose-200 dark:bg-rose-800 flex items-center justify-center flex-shrink-0">
+                <ArrowDownRight className="h-4 w-4 text-rose-600 dark:text-rose-300" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-muted-foreground">Projected Expenses</p>
+                <p className="text-sm font-bold text-rose-600 dark:text-rose-400">{formatCurrency(projectedExpenses)}</p>
+              </div>
+            </div>
+            <div className={`flex items-center gap-3 p-3 rounded-xl ${netCashFlow >= 0 ? 'bg-teal-100/60 dark:bg-teal-900/30' : 'bg-amber-100/60 dark:bg-amber-900/30'}`}>
+              <div className={`h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0 ${netCashFlow >= 0 ? 'bg-teal-200 dark:bg-teal-800' : 'bg-amber-200 dark:bg-amber-800'}`}>
+                <CircleDollarSign className={`h-4 w-4 ${netCashFlow >= 0 ? 'text-teal-600 dark:text-teal-300' : 'text-amber-600 dark:text-amber-300'}`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-muted-foreground">Net Cash Flow</p>
+                <p className={`text-sm font-bold ${netCashFlow >= 0 ? 'text-teal-600 dark:text-teal-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  {netCashFlow >= 0 ? '+' : ''}{formatCurrency(netCashFlow)}
+                </p>
+              </div>
+              <Badge className={`text-[10px] border-0 ${netCashFlow >= 0 ? 'bg-teal-200 text-teal-700 dark:bg-teal-800 dark:text-teal-300' : 'bg-amber-200 text-amber-700 dark:bg-amber-800 dark:text-amber-300'}`}>
+                {netCashFlow >= 0 ? 'Surplus' : 'Deficit'}
+              </Badge>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Calculate projected occurrences for a recurring transaction in the given month
+function getProjectedOccurrences(
+  recurring: RecurringTransaction,
+  month: number,
+  year: number,
+  isCurrentMonth: boolean,
+  now: Date,
+): number {
+  const monthStart = new Date(year, month - 1, 1);
+  const monthEnd = new Date(year, month, 0, 23, 59, 59);
+  const startDate = recurring.startDate ? new Date(recurring.startDate) : monthStart;
+  const endDate = recurring.endDate ? new Date(recurring.endDate) : monthEnd;
+
+  // If recurring hasn't started yet or has ended, no occurrences
+  if (startDate > monthEnd) return 0;
+  if (endDate < monthStart) return 0;
+
+  const effectiveStart = isCurrentMonth ? now : monthStart;
+  const effectiveEnd = new Date(Math.min(monthEnd.getTime(), endDate.getTime()));
+
+  if (effectiveStart >= effectiveEnd) return 0;
+
+  switch (recurring.frequency) {
+    case 'DAILY': {
+      const days = Math.ceil((effectiveEnd.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24));
+      return Math.max(days, 0);
+    }
+    case 'WEEKLY': {
+      const weeks = Math.ceil((effectiveEnd.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24 * 7));
+      return Math.max(weeks, 0);
+    }
+    case 'MONTHLY':
+      return 1; // At most 1 per month
+    case 'YEARLY':
+      return 1; // At most 1 per year
+    default:
+      return 0;
+  }
 }
 
 function getAccountIcon(type: string) {
@@ -130,17 +322,136 @@ function HealthScoreGauge({ score }: { score: number }) {
   );
 }
 
+// Smart Insights Card
+function SmartInsightsCard({ data }: { data: DashboardData }) {
+  const savingsRate = data.totalIncome > 0
+    ? Math.round((data.netSavings / data.totalIncome) * 100)
+    : 0;
+
+  // Spending Trend
+  const expenseChange = data.expenseChange ?? 0;
+  const spendingMore = expenseChange > 0;
+  const spendingTrendText = expenseChange === 0
+    ? 'Your spending is about the same as last month'
+    : spendingMore
+      ? `You're spending ${expenseChange}% more than last month`
+      : `You're spending ${Math.abs(expenseChange)}% less than last month`;
+
+  // Biggest Category
+  const biggestCategory = data.expensesByCategory.length > 0
+    ? data.expensesByCategory.reduce((max, cat) => cat.total > max.total ? cat : max, data.expensesByCategory[0])
+    : null;
+
+  // Budget Status
+  const onTrackBudgets = data.budgetProgress.filter(b => b.percentage < 80).length;
+  const overBudgets = data.budgetProgress.filter(b => b.percentage >= 100).length;
+  const warningBudgets = data.budgetProgress.filter(b => b.percentage >= 80 && b.percentage < 100).length;
+  const totalBudgets = data.budgetProgress.length;
+
+  // Savings Tip
+  const getSavingsTip = () => {
+    if (biggestCategory && data.totalExpenses > 0) {
+      const percentage = Math.round((biggestCategory.total / data.totalExpenses) * 100);
+      if (percentage > 30) {
+        return `You spent ${percentage}% of your budget on ${biggestCategory.categoryName}. Consider setting a budget limit for this category.`;
+      }
+    }
+    if (savingsRate < 20) {
+      return 'Your savings rate is below 20%. Try the 50/30/20 rule: 50% needs, 30% wants, 20% savings.';
+    }
+    if (overBudgets > 0) {
+      return `${overBudgets} budget${overBudgets > 1 ? 's' : ''} exceeded this month. Review and adjust your spending categories.`;
+    }
+    if (data.totalIncome > 0 && savingsRate >= 20) {
+      return `Great job! You're saving ${savingsRate}% of your income. Consider investing your surplus for long-term growth.`;
+    }
+    return 'Track your spending consistently to identify areas where you can save more.';
+  };
+
+  const insights = [
+    {
+      icon: spendingMore ? TrendingDown : TrendingUp,
+      label: 'Spending Trend',
+      value: spendingTrendText,
+      color: spendingMore ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400',
+      bgColor: spendingMore ? 'bg-rose-100/80 dark:bg-rose-900/30' : 'bg-emerald-100/80 dark:bg-emerald-900/30',
+      iconColor: spendingMore ? 'text-rose-500' : 'text-emerald-500',
+    },
+    {
+      icon: BarChart3,
+      label: 'Top Category',
+      value: biggestCategory
+        ? `${biggestCategory.categoryName} — ${formatCurrency(biggestCategory.total)}`
+        : 'No expense data yet',
+      color: 'text-amber-600 dark:text-amber-400',
+      bgColor: 'bg-amber-100/80 dark:bg-amber-900/30',
+      iconColor: 'text-amber-500',
+    },
+    {
+      icon: totalBudgets > 0 ? (overBudgets > 0 ? XCircle : CheckCircle2) : Shield,
+      label: 'Budget Status',
+      value: totalBudgets > 0
+        ? `${onTrackBudgets} on track${warningBudgets > 0 ? `, ${warningBudgets} warning` : ''}${overBudgets > 0 ? `, ${overBudgets} over` : ''}`
+        : 'No budgets set',
+      color: overBudgets > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400',
+      bgColor: overBudgets > 0 ? 'bg-rose-100/80 dark:bg-rose-900/30' : 'bg-emerald-100/80 dark:bg-emerald-900/30',
+      iconColor: overBudgets > 0 ? 'text-rose-500' : 'text-emerald-500',
+    },
+  ];
+
+  return (
+    <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-emerald-950/10 backdrop-blur overflow-hidden">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-sm">
+            <Sparkles className="h-4 w-4 text-white" />
+          </div>
+          Smart Insights
+        </CardTitle>
+        <CardDescription className="text-xs">Personalized analysis of your finances</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2.5">
+        {insights.map((insight) => {
+          const Icon = insight.icon;
+          return (
+            <div key={insight.label} className={`flex items-center gap-3 p-2.5 rounded-xl ${insight.bgColor}`}>
+              <div className={`h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 ${insight.bgColor}`}>
+                <Icon className={`h-4 w-4 ${insight.iconColor}`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[11px] font-medium text-muted-foreground">{insight.label}</p>
+                <p className={`text-xs font-semibold ${insight.color} truncate`}>{insight.value}</p>
+              </div>
+            </div>
+          );
+        })}
+        {/* Savings Tip */}
+        <div className="flex items-start gap-3 p-2.5 rounded-xl bg-teal-100/60 dark:bg-teal-900/30">
+          <div className="h-8 w-8 rounded-lg bg-teal-200/80 dark:bg-teal-800/60 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <Lightbulb className="h-4 w-4 text-teal-600 dark:text-teal-300" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] font-medium text-muted-foreground">Savings Tip</p>
+            <p className="text-xs text-teal-700 dark:text-teal-300 leading-relaxed">{getSavingsTip()}</p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function DashboardView() {
   const { selectedMonth, selectedYear } = useAppStore();
   const [data, setData] = useState<DashboardData | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [recurring, setRecurring] = useState<RecurringTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const { setActiveView } = useAppStore();
 
   const fetchDashboard = useCallback(async () => {
     try {
       setLoading(true);
-      const [dashboardResult, txnResult] = await Promise.all([
+      const [dashboardResult, txnResult, recurringResult] = await Promise.all([
         api.getDashboard({
           month: selectedMonth.toString(),
           year: selectedYear.toString(),
@@ -149,9 +460,11 @@ export function DashboardView() {
           month: selectedMonth.toString(),
           year: selectedYear.toString(),
         }),
+        api.getRecurringTransactions(),
       ]);
       setData(dashboardResult);
       setTransactions(txnResult);
+      setRecurring(recurringResult);
     } catch (error) {
       console.error('Failed to fetch dashboard:', error);
     } finally {
@@ -165,15 +478,36 @@ export function DashboardView() {
 
   if (loading || !data) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+      <div className="space-y-6">
+        {/* Summary cards skeleton */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 stagger-children">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-muted rounded-2xl" />
+            <div key={i} className="h-28 skeleton-shimmer rounded-2xl" />
           ))}
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="h-72 bg-muted rounded-2xl" />
-          <div className="h-72 bg-muted rounded-2xl" />
+        {/* Quick actions skeleton */}
+        <div className="grid grid-cols-3 gap-3 stagger-children">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-12 skeleton-shimmer rounded-xl" />
+          ))}
+        </div>
+        {/* Health score + Savings rate + Account overview skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 stagger-children">
+          <div className="h-36 skeleton-shimmer rounded-2xl" />
+          <div className="h-36 skeleton-shimmer rounded-2xl" />
+          <div className="h-36 skeleton-shimmer rounded-2xl" />
+        </div>
+        {/* Cash flow forecast skeleton */}
+        <div className="h-64 skeleton-shimmer rounded-2xl" />
+        {/* Charts row skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 stagger-children">
+          <div className="h-72 skeleton-shimmer rounded-2xl" />
+          <div className="h-72 skeleton-shimmer rounded-2xl" />
+        </div>
+        {/* Budget and Goals skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 stagger-children">
+          <div className="h-64 skeleton-shimmer rounded-2xl" />
+          <div className="h-64 skeleton-shimmer rounded-2xl" />
         </div>
       </div>
     );
@@ -449,6 +783,18 @@ export function DashboardView() {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Cash Flow Forecast + Smart Insights */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <CashFlowForecastWidget
+          data={data}
+          recurring={recurring}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+          onNavigateToRecurring={() => setActiveView('recurring')}
+        />
+        <SmartInsightsCard data={data} />
       </div>
 
       {/* Spending Insights + Recent Transactions */}

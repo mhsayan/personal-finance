@@ -28,6 +28,7 @@ export interface Transaction {
   amount: number;
   type: TransactionType;
   description: string;
+  notes?: string;
   date: string;
   accountId: string;
   categoryId: string;
