@@ -1,0 +1,479 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
+import { api } from './api';
+import { DashboardData, Goal, Account } from './types';
+import { useAppStore } from './store';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line,
+  Area,
+  AreaChart,
+} from 'recharts';
+import {
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  Wallet,
+  CreditCard,
+  Banknote,
+  Landmark,
+  ArrowUpRight,
+  ArrowDownRight,
+  PiggyBank,
+  Target,
+  Calendar,
+  Activity,
+} from 'lucide-react';
+import { format, getMonth } from 'date-fns';
+
+const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#d946ef', '#6b7280'];
+
+function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function getAccountIcon(type: string) {
+  switch (type) {
+    case 'BANK': return Landmark;
+    case 'CASH': return Banknote;
+    case 'CREDIT_CARD': return CreditCard;
+    default: return Wallet;
+  }
+}
+
+export function DashboardView() {
+  const { selectedMonth, selectedYear } = useAppStore();
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchDashboard = useCallback(async () => {
+    try {
+      setLoading(true);
+      const result = await api.getDashboard({
+        month: selectedMonth.toString(),
+        year: selectedYear.toString(),
+      });
+      setData(result);
+    } catch (error) {
+      console.error('Failed to fetch dashboard:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedMonth, selectedYear]);
+
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
+
+  if (loading || !data) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 bg-muted rounded-xl" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="h-72 bg-muted rounded-xl" />
+          <div className="h-72 bg-muted rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
+  const monthName = format(new Date(data.targetYear, data.targetMonth - 1), 'MMMM yyyy');
+  const dailyData = Object.entries(data.dailySpending).map(([day, amount]) => ({
+    day: `Day ${day}`,
+    amount: Math.round(amount * 100) / 100,
+  }));
+
+  const expenseCategoryData = data.expensesByCategory.map((cat, i) => ({
+    name: cat.categoryName,
+    value: Math.round(cat.total * 100) / 100,
+    color: cat.categoryColor || CHART_COLORS[i % CHART_COLORS.length],
+  }));
+
+  const savingsRate = data.totalIncome > 0
+    ? Math.round((data.netSavings / data.totalIncome) * 100)
+    : 0;
+
+  return (
+    <div className="space-y-4 lg:space-y-6">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+        <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-muted-foreground truncate">Total Balance</p>
+                <p className="text-lg lg:text-2xl font-bold text-emerald-600 truncate">{formatCurrency(data.totalBalance)}</p>
+              </div>
+              <div className="h-10 w-10 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0 ml-2">
+                <Wallet className="h-5 w-5 text-emerald-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-teal-500 shadow-sm hover:shadow-md transition-shadow">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-muted-foreground truncate">Income</p>
+                <p className="text-lg lg:text-2xl font-bold text-teal-600 truncate">{formatCurrency(data.totalIncome)}</p>
+              </div>
+              <div className="h-10 w-10 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0 ml-2">
+                <ArrowUpRight className="h-5 w-5 text-teal-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-rose-500 shadow-sm hover:shadow-md transition-shadow">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-muted-foreground truncate">Expenses</p>
+                <p className="text-lg lg:text-2xl font-bold text-rose-600 truncate">{formatCurrency(data.totalExpenses)}</p>
+              </div>
+              <div className="h-10 w-10 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0 ml-2">
+                <ArrowDownRight className="h-5 w-5 text-rose-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-amber-500 shadow-sm hover:shadow-md transition-shadow">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-muted-foreground truncate">Net Savings</p>
+                <p className={`text-lg lg:text-2xl font-bold truncate ${data.netSavings >= 0 ? 'text-amber-600' : 'text-rose-600'}`}>
+                  {formatCurrency(data.netSavings)}
+                </p>
+              </div>
+              <div className={`h-10 w-10 rounded-full flex items-center justify-center flex-shrink-0 ml-2 ${data.netSavings >= 0 ? 'bg-amber-100' : 'bg-rose-100'}`}>
+                {data.netSavings >= 0 ? (
+                  <TrendingUp className="h-5 w-5 text-amber-600" />
+                ) : (
+                  <TrendingDown className="h-5 w-5 text-rose-600" />
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Savings Rate + Account Overview */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Activity className="h-4 w-4 text-emerald-500" />
+              Savings Rate
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pb-4">
+            <div className="text-center">
+              <div className="relative inline-flex items-center justify-center">
+                <svg className="h-28 w-28 -rotate-90" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" strokeWidth="8" className="text-muted" />
+                  <circle
+                    cx="50" cy="50" r="40" fill="none"
+                    stroke={savingsRate >= 0 ? '#10b981' : '#ef4444'}
+                    strokeWidth="8"
+                    strokeDasharray={`${Math.abs(savingsRate) * 2.51} 251`}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="absolute text-xl font-bold">{savingsRate}%</span>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">{monthName}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2 shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Landmark className="h-4 w-4 text-emerald-500" />
+              Account Overview
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {data.accountBreakdown.map((account) => {
+                const Icon = getAccountIcon(account.type);
+                return (
+                  <div key={account.id} className="flex items-center gap-3">
+                    <div
+                      className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ backgroundColor: `${account.color}15`, color: account.color }}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{account.name}</p>
+                      <p className="text-xs text-muted-foreground">{account.type.replace('_', ' ')}</p>
+                    </div>
+                    <span className={`text-sm font-semibold ${account.balance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {formatCurrency(account.balance)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Monthly Trend */}
+        <Card className="shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-emerald-500" />
+              Income vs Expenses Trend
+            </CardTitle>
+            <CardDescription className="text-xs">Last 6 months</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.monthlyTrend} barGap={4}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+                  <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--card)',
+                      border: '1px solid var(--border)',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                    }}
+                    formatter={(value: number) => formatCurrency(value)}
+                  />
+                  <Bar dataKey="income" fill="#10b981" radius={[4, 4, 0, 0]} name="Income" />
+                  <Bar dataKey="expense" fill="#ef4444" radius={[4, 4, 0, 0]} name="Expenses" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Expense Breakdown */}
+        <Card className="shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <DollarSign className="h-4 w-4 text-emerald-500" />
+              Expense Breakdown
+            </CardTitle>
+            <CardDescription className="text-xs">{monthName}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {expenseCategoryData.length > 0 ? (
+              <div className="flex items-center gap-4">
+                <div className="h-48 w-48 flex-shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={expenseCategoryData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={45}
+                        outerRadius={70}
+                        paddingAngle={3}
+                        dataKey="value"
+                      >
+                        {expenseCategoryData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'var(--card)',
+                          border: '1px solid var(--border)',
+                          borderRadius: '8px',
+                          fontSize: '12px',
+                        }}
+                        formatter={(value: number) => formatCurrency(value)}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex-1 space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                  {expenseCategoryData.slice(0, 6).map((cat) => (
+                    <div key={cat.name} className="flex items-center gap-2">
+                      <div className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
+                      <span className="text-xs truncate flex-1">{cat.name}</span>
+                      <span className="text-xs font-medium">{formatCurrency(cat.value)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
+                No expense data yet
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Daily Spending Trend */}
+      <Card className="shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-emerald-500" />
+            Daily Spending
+          </CardTitle>
+          <CardDescription className="text-xs">{monthName}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {dailyData.length > 0 ? (
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={dailyData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="day" tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" interval="preserveStartEnd" />
+                  <YAxis tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--card)',
+                      border: '1px solid var(--border)',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                    }}
+                    formatter={(value: number) => formatCurrency(value)}
+                  />
+                  <defs>
+                    <linearGradient id="colorSpending" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <Area type="monotone" dataKey="amount" stroke="#ef4444" fill="url(#colorSpending)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
+              No spending data for this month
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Budget Progress + Goals */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Budget Progress */}
+        <Card className="shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Target className="h-4 w-4 text-emerald-500" />
+              Budget Progress
+            </CardTitle>
+            <CardDescription className="text-xs">{monthName}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {data.budgetProgress.length > 0 ? (
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {data.budgetProgress.map((budget) => (
+                  <div key={budget.id} className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <div
+                          className="h-2.5 w-2.5 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: budget.category.color }}
+                        />
+                        <span className="text-xs font-medium truncate">{budget.category.name}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">
+                        {formatCurrency(budget.spent)} / {formatCurrency(budget.amount)}
+                      </span>
+                    </div>
+                    <Progress
+                      value={Math.min(budget.percentage, 100)}
+                      className="h-2"
+                      indicatorClassName={
+                        budget.percentage > 90 ? 'bg-rose-500' :
+                        budget.percentage > 70 ? 'bg-amber-500' :
+                        'bg-emerald-500'
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="h-32 flex items-center justify-center text-muted-foreground text-sm">
+                No budgets set for this month
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Goals */}
+        <Card className="shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <PiggyBank className="h-4 w-4 text-emerald-500" />
+              Savings Goals
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data.goals.length > 0 ? (
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {data.goals.map((goal) => {
+                  const progress = goal.targetAmount > 0
+                    ? Math.round((goal.currentAmount / goal.targetAmount) * 100)
+                    : 0;
+                  return (
+                    <div key={goal.id} className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium truncate">{goal.name}</span>
+                        <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">{progress}%</span>
+                      </div>
+                      <Progress value={Math.min(progress, 100)} className="h-2" indicatorClassName="bg-emerald-500" />
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">
+                          {formatCurrency(goal.currentAmount)}
+                        </span>
+                        <span className="text-xs font-medium">
+                          {formatCurrency(goal.targetAmount)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="h-32 flex items-center justify-center text-muted-foreground text-sm">
+                No savings goals yet
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

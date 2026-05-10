@@ -1,0 +1,378 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { api } from './api';
+import { Account, AccountType } from './types';
+import {
+  Plus,
+  Landmark,
+  Banknote,
+  CreditCard,
+  Wallet,
+  Trash2,
+  Pencil,
+  ArrowRightLeft,
+  TrendingUp,
+  TrendingDown,
+} from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useAppStore } from './store';
+
+function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function getAccountIcon(type: string) {
+  switch (type) {
+    case 'BANK': return Landmark;
+    case 'CASH': return Banknote;
+    case 'CREDIT_CARD': return CreditCard;
+    default: return Wallet;
+  }
+}
+
+function getAccountTypeLabel(type: string) {
+  switch (type) {
+    case 'BANK': return 'Bank';
+    case 'CASH': return 'Cash';
+    case 'CREDIT_CARD': return 'Credit Card';
+    default: return type;
+  }
+}
+
+const accountColors = [
+  '#10b981', '#06b6d4', '#8b5cf6', '#f59e0b', '#ef4444', '#ec4899', '#84cc16', '#14b8a6',
+];
+
+interface AccountFormData {
+  name: string;
+  type: AccountType;
+  balance: string;
+  color: string;
+}
+
+const emptyForm: AccountFormData = {
+  name: '',
+  type: 'BANK',
+  balance: '0',
+  color: accountColors[0],
+};
+
+export function AccountsView() {
+  const { setActiveView } = useAppStore();
+  const { toast } = useToast();
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [form, setForm] = useState<AccountFormData>(emptyForm);
+  const [editForm, setEditForm] = useState<AccountFormData & { id: string }>({ ...emptyForm, id: '' });
+
+  const fetchAccounts = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await api.getAccounts();
+      setAccounts(data);
+    } catch (error) {
+      console.error('Failed to fetch accounts:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAccounts();
+  }, [fetchAccounts]);
+
+  const handleCreate = async () => {
+    try {
+      await api.createAccount({
+        name: form.name,
+        type: form.type,
+        balance: parseFloat(form.balance) || 0,
+        color: form.color,
+      });
+      setDialogOpen(false);
+      setForm(emptyForm);
+      toast({ title: 'Account created', description: `${form.name} has been added.` });
+      fetchAccounts();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to create account', variant: 'destructive' });
+    }
+  };
+
+  const handleEdit = async () => {
+    try {
+      await api.updateAccount({
+        id: editForm.id,
+        name: editForm.name,
+        type: editForm.type,
+        balance: parseFloat(editForm.balance) || 0,
+        color: editForm.color,
+      });
+      setEditDialogOpen(false);
+      toast({ title: 'Account updated', description: `${editForm.name} has been updated.` });
+      fetchAccounts();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to update account', variant: 'destructive' });
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await api.deleteAccount(id);
+      toast({ title: 'Account deleted', description: 'The account has been removed.' });
+      fetchAccounts();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to delete account', variant: 'destructive' });
+    }
+  };
+
+  const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
+  const bankTotal = accounts.filter((a) => a.type === 'BANK').reduce((sum, a) => sum + a.balance, 0);
+  const cashTotal = accounts.filter((a) => a.type === 'CASH').reduce((sum, a) => sum + a.balance, 0);
+  const creditTotal = accounts.filter((a) => a.type === 'CREDIT_CARD').reduce((sum, a) => sum + a.balance, 0);
+
+  return (
+    <div className="space-y-4">
+      {/* Summary */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="border-l-4 border-l-emerald-500 shadow-sm">
+          <CardContent className="p-3">
+            <p className="text-xs text-muted-foreground">Total Balance</p>
+            <p className="text-lg font-bold text-emerald-600">{formatCurrency(totalBalance)}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-teal-500 shadow-sm">
+          <CardContent className="p-3">
+            <p className="text-xs text-muted-foreground">Bank Accounts</p>
+            <p className="text-lg font-bold text-teal-600">{formatCurrency(bankTotal)}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-amber-500 shadow-sm">
+          <CardContent className="p-3">
+            <p className="text-xs text-muted-foreground">Cash</p>
+            <p className="text-lg font-bold text-amber-600">{formatCurrency(cashTotal)}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-rose-500 shadow-sm">
+          <CardContent className="p-3">
+            <p className="text-xs text-muted-foreground">Credit Cards</p>
+            <p className="text-lg font-bold text-rose-600">{formatCurrency(creditTotal)}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">Accounts</h2>
+          <p className="text-sm text-muted-foreground">{accounts.length} accounts</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setActiveView('transfers')}
+          >
+            <ArrowRightLeft className="h-4 w-4 mr-1" /> Transfer
+          </Button>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+                <Plus className="h-4 w-4 mr-1" /> Add
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>New Account</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <Input
+                  placeholder="Account Name"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
+                <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as AccountType })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Account Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="BANK">Bank</SelectItem>
+                    <SelectItem value="CASH">Cash</SelectItem>
+                    <SelectItem value="CREDIT_CARD">Credit Card</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="Initial Balance"
+                  value={form.balance}
+                  onChange={(e) => setForm({ ...form, balance: e.target.value })}
+                />
+                <div>
+                  <p className="text-sm font-medium mb-2">Color</p>
+                  <div className="flex gap-2 flex-wrap">
+                    {accountColors.map((color) => (
+                      <button
+                        key={color}
+                        className={`h-8 w-8 rounded-full border-2 transition-all ${
+                          form.color === color ? 'border-foreground scale-110' : 'border-transparent'
+                        }`}
+                        style={{ backgroundColor: color }}
+                        onClick={() => setForm({ ...form, color })}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700">
+                  Create Account
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* Account Cards */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-32 bg-muted rounded-xl animate-pulse" />
+          ))}
+        </div>
+      ) : accounts.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <Wallet className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+            <p className="text-muted-foreground">No accounts yet</p>
+            <p className="text-sm text-muted-foreground mt-1">Add your first account to get started</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {accounts.map((account) => {
+            const Icon = getAccountIcon(account.type);
+            return (
+              <Card key={account.id} className="shadow-sm hover:shadow-md transition-all group">
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="h-11 w-11 rounded-xl flex items-center justify-center"
+                        style={{ backgroundColor: `${account.color}15`, color: account.color }}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">{account.name}</p>
+                        <Badge variant="secondary" className="text-xs mt-0.5">
+                          {getAccountTypeLabel(account.type)}
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => {
+                          setEditForm({
+                            id: account.id,
+                            name: account.name,
+                            type: account.type as AccountType,
+                            balance: account.balance.toString(),
+                            color: account.color,
+                          });
+                          setEditDialogOpen(true);
+                        }}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-rose-500 hover:text-rose-700"
+                        onClick={() => handleDelete(account.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-xs text-muted-foreground">Balance</p>
+                    <p className={`text-xl font-bold ${account.balance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {formatCurrency(account.balance)}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Edit Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Account</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input
+              placeholder="Account Name"
+              value={editForm.name}
+              onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+            />
+            <Select value={editForm.type} onValueChange={(v) => setEditForm({ ...editForm, type: v as AccountType })}>
+              <SelectTrigger>
+                <SelectValue placeholder="Account Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="BANK">Bank</SelectItem>
+                <SelectItem value="CASH">Cash</SelectItem>
+                <SelectItem value="CREDIT_CARD">Credit Card</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input
+              type="number"
+              step="0.01"
+              placeholder="Balance"
+              value={editForm.balance}
+              onChange={(e) => setEditForm({ ...editForm, balance: e.target.value })}
+            />
+            <div>
+              <p className="text-sm font-medium mb-2">Color</p>
+              <div className="flex gap-2 flex-wrap">
+                {accountColors.map((color) => (
+                  <button
+                    key={color}
+                    className={`h-8 w-8 rounded-full border-2 transition-all ${
+                      editForm.color === color ? 'border-foreground scale-110' : 'border-transparent'
+                    }`}
+                    style={{ backgroundColor: color }}
+                    onClick={() => setEditForm({ ...editForm, color })}
+                  />
+                ))}
+              </div>
+            </div>
+            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700">
+              Save Changes
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

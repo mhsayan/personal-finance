@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id        String   @id @default(cuid())
+  name      String
+  type      String   // BANK, CASH, CREDIT_CARD
+  balance   Float    @default(0)
+  color     String   @default("#10b981")
+  icon      String   @default("wallet")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions     Transaction[]
+  transfersFrom    Transfer[]     @relation("TransferFrom")
+  transfersTo      Transfer[]     @relation("TransferTo")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  icon      String   @default("tag")
+  color     String   @default("#6366f1")
+  type      String   // INCOME, EXPENSE
+  createdAt DateTime @default(now())
+
+  transactions Transaction[]
+  budgets      Budget[]
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  amount      Float
+  type        String   // INCOME, EXPENSE
+  description String
+  date        DateTime
+  accountId   String
+  categoryId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category  Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+}
+
+model Transfer {
+  id          String   @id @default(cuid())
+  amount      Float
+  description String   @default("")
+  date        DateTime
+  fromAccountId String
+  toAccountId   String
+  createdAt   DateTime @default(now())
+
+  fromAccount Account @relation("TransferFrom", fields: [fromAccountId], references: [id], onDelete: Cascade)
+  toAccount   Account @relation("TransferTo", fields: [toAccountId], references: [id], onDelete: Cascade)
+}
+
+model Budget {
+  id         String   @id @default(cuid())
+  amount     Float
+  month      Int      // 1-12
+  year       Int
+  categoryId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([month, year, categoryId])
+}
+
+model Goal {
+  id            String   @id @default(cuid())
+  name          String
+  targetAmount  Float
+  currentAmount Float    @default(0)
+  deadline      DateTime?
+  color         String   @default("#10b981")
+  icon          String   @default("target")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}

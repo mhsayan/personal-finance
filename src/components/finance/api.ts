@@ -1,0 +1,87 @@
+import {
+  Account,
+  Category,
+  Transaction,
+  Transfer,
+  Budget,
+  Goal,
+  DashboardData,
+} from './types';
+
+const API_BASE = '/api';
+
+async function fetchAPI<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${url}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ error: 'Request failed' }));
+    throw new Error(error.error || 'Request failed');
+  }
+  return res.json();
+}
+
+export const api = {
+  // Accounts
+  getAccounts: () => fetchAPI<Account[]>('/accounts'),
+  createAccount: (data: Partial<Account>) =>
+    fetchAPI<Account>('/accounts', { method: 'POST', body: JSON.stringify(data) }),
+  updateAccount: (data: Partial<Account> & { id: string }) =>
+    fetchAPI<Account>('/accounts', { method: 'PUT', body: JSON.stringify(data) }),
+  deleteAccount: (id: string) =>
+    fetchAPI<{ success: boolean }>(`/accounts?id=${id}`, { method: 'DELETE' }),
+
+  // Transactions
+  getTransactions: (params?: Record<string, string>) => {
+    const query = params ? '?' + new URLSearchParams(params).toString() : '';
+    return fetchAPI<Transaction[]>(`/transactions${query}`);
+  },
+  createTransaction: (data: Partial<Transaction>) =>
+    fetchAPI<Transaction>('/transactions', { method: 'POST', body: JSON.stringify(data) }),
+  updateTransaction: (data: Partial<Transaction> & { id: string }) =>
+    fetchAPI<Transaction>('/transactions', { method: 'PUT', body: JSON.stringify(data) }),
+  deleteTransaction: (id: string) =>
+    fetchAPI<{ success: boolean }>(`/transactions?id=${id}`, { method: 'DELETE' }),
+
+  // Transfers
+  getTransfers: () => fetchAPI<Transfer[]>('/transfers'),
+  createTransfer: (data: Partial<Transfer>) =>
+    fetchAPI<Transfer>('/transfers', { method: 'POST', body: JSON.stringify(data) }),
+  deleteTransfer: (id: string) =>
+    fetchAPI<{ success: boolean }>(`/transfers?id=${id}`, { method: 'DELETE' }),
+
+  // Categories
+  getCategories: () => fetchAPI<Category[]>('/categories'),
+  createCategory: (data: Partial<Category>) =>
+    fetchAPI<Category>('/categories', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Budgets
+  getBudgets: (params?: Record<string, string>) => {
+    const query = params ? '?' + new URLSearchParams(params).toString() : '';
+    return fetchAPI<Budget[]>(`/budgets${query}`);
+  },
+  createBudget: (data: Partial<Budget>) =>
+    fetchAPI<Budget>('/budgets', { method: 'POST', body: JSON.stringify(data) }),
+  deleteBudget: (id: string) =>
+    fetchAPI<{ success: boolean }>(`/budgets?id=${id}`, { method: 'DELETE' }),
+
+  // Goals
+  getGoals: () => fetchAPI<Goal[]>('/goals'),
+  createGoal: (data: Partial<Goal>) =>
+    fetchAPI<Goal>('/goals', { method: 'POST', body: JSON.stringify(data) }),
+  updateGoal: (data: Partial<Goal> & { id: string }) =>
+    fetchAPI<Goal>('/goals', { method: 'PUT', body: JSON.stringify(data) }),
+  deleteGoal: (id: string) =>
+    fetchAPI<{ success: boolean }>(`/goals?id=${id}`, { method: 'DELETE' }),
+
+  // Dashboard
+  getDashboard: (params?: Record<string, string>) => {
+    const query = params ? '?' + new URLSearchParams(params).toString() : '';
+    return fetchAPI<DashboardData>(`/dashboard${query}`);
+  },
+
+  // Seed
+  seedDatabase: () =>
+    fetchAPI<{ success: boolean }>('/seed', { method: 'POST' }),
+};
