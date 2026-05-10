@@ -6,6 +6,7 @@ import {
   Budget,
   Goal,
   DashboardData,
+  RecurringTransaction,
 } from './types';
 
 const API_BASE = '/api';
@@ -76,6 +77,15 @@ export const api = {
     fetchAPI<Goal>('/goals', { method: 'PUT', body: JSON.stringify(data) }),
   deleteGoal: (id: string) =>
     fetchAPI<{ success: boolean }>(`/goals?id=${id}`, { method: 'DELETE' }),
+
+  // Recurring Transactions
+  getRecurringTransactions: () => fetchAPI<RecurringTransaction[]>('/recurring'),
+  createRecurringTransaction: (data: Partial<RecurringTransaction>) =>
+    fetchAPI<RecurringTransaction>('/recurring', { method: 'POST', body: JSON.stringify(data) }),
+  updateRecurringTransaction: (data: Partial<RecurringTransaction> & { id: string }) =>
+    fetchAPI<RecurringTransaction>('/recurring', { method: 'PUT', body: JSON.stringify(data) }),
+  deleteRecurringTransaction: (id: string) =>
+    fetchAPI<{ success: boolean }>(`/recurring?id=${id}`, { method: 'DELETE' }),
 
   // Dashboard
   getDashboard: (params?: Record<string, string>) => {

@@ -112,6 +112,38 @@ export async function GET(request: NextRequest) {
     // Goals progress
     const goals = await db.goal.findMany();
 
+    // Previous month data for comparison
+    const prevStartDate = new Date(targetYear, targetMonth - 2, 1);
+    const prevEndDate = new Date(targetYear, targetMonth - 1, 0, 23, 59, 59);
+
+    const prevTransactions = await db.transaction.findMany({
+      where: {
+        date: { gte: prevStartDate, lte: prevEndDate },
+      },
+    });
+
+    const prevIncome = prevTransactions
+      .filter((t) => t.type === 'INCOME')
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const prevExpenses = prevTransactions
+      .filter((t) => t.type === 'EXPENSE')
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    // Financial health score calculation (0-100)
+    const netSavings = totalIncome - totalExpenses;
+    const savingsRatio = totalIncome > 0 ? netSavings / totalIncome : 0;
+    const budgetAdherence = budgetProgress.length > 0
+      ? budgetProgress.filter(b => b.percentage <= 100).length / budgetProgress.length
+      : 1;
+    const goalProgress = goals.length > 0
+      ? goals.reduce((sum, g) => sum + (g.targetAmount > 0 ? Math.min(g.currentAmount / g.targetAmount, 1) : 0), 0) / goals.length
+      : 0.5;
+
+    const healthScore = Math.round(
+      (Math.max(savingsRatio, 0) * 0.4 + budgetAdherence * 0.35 + goalProgress * 0.25) * 100
+    );
+
     // Account breakdown
     const accountBreakdown = accounts.map((acc) => ({
       id: acc.id,
@@ -133,6 +165,13 @@ export async function GET(request: NextRequest) {
       budgetProgress,
       goals,
       accountBreakdown,
+      previousMonth: {
+        income: Math.round(prevIncome * 100) / 100,
+        expenses: Math.round(prevExpenses * 100) / 100,
+      },
+      incomeChange: prevIncome > 0 ? Math.round(((totalIncome - prevIncome) / prevIncome) * 100) : 0,
+      expenseChange: prevExpenses > 0 ? Math.round(((totalExpenses - prevExpenses) / prevExpenses) * 100) : 0,
+      healthScore,
       targetMonth,
       targetYear,
     });

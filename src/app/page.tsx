@@ -10,6 +10,7 @@ import { BudgetsView } from '@/components/finance/budgets';
 import { GoalsView } from '@/components/finance/goals';
 import { CategoriesView } from '@/components/finance/categories';
 import { SummaryView } from '@/components/finance/summary';
+import { RecurringView } from '@/components/finance/recurring';
 import { api } from '@/components/finance/api';
 import { ViewType } from '@/components/finance/types';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,9 @@ import {
   MoreHorizontal,
   Moon,
   Sun,
+  Sparkles,
+  Calendar,
+  Repeat,
 } from 'lucide-react';
 import { format, addMonths, subMonths } from 'date-fns';
 import { useTheme } from 'next-themes';
@@ -49,6 +53,7 @@ const navItems: { id: ViewType; label: string; icon: typeof LayoutDashboard }[] 
   { id: 'transfers', label: 'Transfers', icon: ArrowRightLeft },
   { id: 'budgets', label: 'Budgets', icon: Target },
   { id: 'goals', label: 'Goals', icon: PiggyBank },
+  { id: 'recurring', label: 'Recurring', icon: Repeat },
   { id: 'categories', label: 'Categories', icon: Tag },
   { id: 'summary', label: 'Summary', icon: FileText },
 ];
@@ -64,7 +69,6 @@ interface SidebarContentProps {
   selectedYear: number;
   onPrevMonth: () => void;
   onNextMonth: () => void;
-  sidebarCollapsed?: boolean;
   mobile?: boolean;
 }
 
@@ -75,17 +79,16 @@ function SidebarContent({
   selectedYear,
   onPrevMonth,
   onNextMonth,
-  sidebarCollapsed = false,
   mobile = false,
 }: SidebarContentProps) {
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="p-4 flex items-center gap-3">
-        <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0">
+        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/20">
           <Wallet className="h-5 w-5 text-white" />
         </div>
-        {(!sidebarCollapsed || mobile) && (
+        {mobile && (
           <div className="min-w-0">
             <h1 className="font-bold text-base truncate">FinanceTrack</h1>
             <p className="text-xs text-muted-foreground truncate">Personal Finance</p>
@@ -96,7 +99,7 @@ function SidebarContent({
       <Separator />
 
       {/* Navigation */}
-      <nav className="flex-1 p-2 space-y-1">
+      <nav className="flex-1 p-2 space-y-0.5">
         {navItems.map((item) => {
           const isActive = activeView === item.id;
           const Icon = item.icon;
@@ -104,14 +107,17 @@ function SidebarContent({
             <button
               key={item.id}
               onClick={() => onViewChange(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 border-l-2 ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 relative press-effect ${
                 isActive
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-500'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground border-transparent'
+                  ? 'bg-gradient-to-r from-emerald-100 to-teal-50 text-emerald-700 dark:from-emerald-900/40 dark:to-teal-900/20 dark:text-emerald-300 shadow-sm'
+                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
               }`}
             >
-              <Icon className="h-5 w-5 flex-shrink-0" />
-              {(!sidebarCollapsed || mobile) && <span className="truncate">{item.label}</span>}
+              {isActive && (
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-emerald-500" />
+              )}
+              <Icon className={`h-5 w-5 flex-shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : ''}`} />
+              {mobile && <span className="truncate">{item.label}</span>}
             </button>
           );
         })}
@@ -120,17 +126,19 @@ function SidebarContent({
       <Separator />
 
       {/* Month Selector */}
-      {(!sidebarCollapsed || mobile) && (
+      {mobile && (
         <div className="p-3">
-          <p className="text-xs font-medium text-muted-foreground mb-2 px-1">Period</p>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onPrevMonth}>
+          <p className="text-xs font-medium text-muted-foreground mb-2 px-1 flex items-center gap-1">
+            <Calendar className="h-3 w-3" /> Period
+          </p>
+          <div className="flex items-center gap-1 bg-muted/30 rounded-lg p-1">
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md" onClick={onPrevMonth}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="text-xs font-medium flex-1 text-center">
               {formatMonthYear(selectedMonth, selectedYear)}
             </span>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onNextMonth}>
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md" onClick={onNextMonth}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -183,6 +191,7 @@ export default function FinanceTracker() {
       case 'goals': return <GoalsView />;
       case 'categories': return <CategoriesView />;
       case 'summary': return <SummaryView />;
+      case 'recurring': return <RecurringView />;
       default: return <DashboardView />;
     }
   };
@@ -200,24 +209,24 @@ export default function FinanceTracker() {
     <div className="min-h-screen flex flex-col bg-background">
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col border-r bg-gradient-to-b from-card to-muted/30 w-64 flex-shrink-0 transition-all duration-300">
-          <SidebarContent {...sidebarProps} />
+        <aside className="hidden lg:flex flex-col w-64 flex-shrink-0 border-r bg-card/50 backdrop-blur-sm dot-grid-bg">
+          <SidebarContent {...sidebarProps} mobile />
         </aside>
 
         {/* Main Content */}
         <main className="flex-1 flex flex-col min-w-0">
           {/* Top Bar */}
-          <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur shadow-sm supports-[backdrop-filter]:bg-background/60">
+          <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60">
             <div className="flex items-center justify-between px-4 py-3">
               <div className="flex items-center gap-3">
                 {/* Mobile Menu */}
                 <Sheet>
                   <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon" className="lg:hidden">
+                    <Button variant="ghost" size="icon" className="lg:hidden press-effect">
                       <Menu className="h-5 w-5" />
                     </Button>
                   </SheetTrigger>
-                  <SheetContent side="left" className="w-64 p-0 shadow-xl">
+                  <SheetContent side="left" className="w-64 p-0 shadow-2xl">
                     <SheetHeader className="sr-only">
                       <SheetTitle>Navigation Menu</SheetTitle>
                     </SheetHeader>
@@ -227,14 +236,15 @@ export default function FinanceTracker() {
 
                 {/* Mobile Logo */}
                 <div className="flex items-center gap-2 lg:hidden">
-                  <div className="h-8 w-8 rounded-lg bg-emerald-600 flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20">
                     <Wallet className="h-4 w-4 text-white" />
                   </div>
                   <span className="font-bold text-sm">FinanceTrack</span>
                 </div>
 
                 {/* View Title - Desktop */}
-                <h2 className="hidden lg:block font-semibold text-lg">
+                <h2 className="hidden lg:flex items-center gap-2 font-semibold text-lg">
+                  <Sparkles className="h-4 w-4 text-emerald-500" />
                   {navItems.find((item) => item.id === activeView)?.label}
                 </h2>
               </div>
@@ -244,17 +254,18 @@ export default function FinanceTracker() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-8 w-8 press-effect"
                   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
                 >
                   <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                   <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
                   <span className="sr-only">Toggle theme</span>
                 </Button>
+                <Separator orientation="vertical" className="h-5" />
                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handlePrevMonth}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <span className="text-xs font-medium">
+                <span className="text-xs font-medium min-w-[80px] text-center">
                   {format(new Date(selectedYear, selectedMonth - 1), 'MMM yyyy')}
                 </span>
                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleNextMonth}>
@@ -267,7 +278,7 @@ export default function FinanceTracker() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-8 w-8 press-effect"
                   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
                 >
                   <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
@@ -275,13 +286,13 @@ export default function FinanceTracker() {
                   <span className="sr-only">Toggle theme</span>
                 </Button>
                 <Separator orientation="vertical" className="h-5 mr-1" />
-                <Button variant="outline" size="sm" className="rounded-full" onClick={handlePrevMonth}>
+                <Button variant="outline" size="sm" className="rounded-full press-effect" onClick={handlePrevMonth}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="text-sm font-medium min-w-[130px] text-center">
                   {formatMonthYear(selectedMonth, selectedYear)}
                 </span>
-                <Button variant="outline" size="sm" className="rounded-full" onClick={handleNextMonth}>
+                <Button variant="outline" size="sm" className="rounded-full press-effect" onClick={handleNextMonth}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -289,7 +300,7 @@ export default function FinanceTracker() {
           </header>
 
           {/* Content Area */}
-          <div className="flex-1 p-4 lg:p-6 bg-gradient-to-b from-background to-muted/20 overflow-hidden">
+          <div className="flex-1 p-4 lg:p-6 dot-grid-bg overflow-hidden">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeView}
@@ -306,7 +317,7 @@ export default function FinanceTracker() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden border-t bg-card shadow-[0_-1px_3px_rgba(0,0,0,0.08)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav className="lg:hidden border-t bg-card/80 backdrop-blur-lg" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="flex items-center justify-around px-1 py-1">
           {navItems.slice(0, 4).map((item) => {
             const isActive = activeView === item.id;
@@ -315,13 +326,12 @@ export default function FinanceTracker() {
               <button
                 key={item.id}
                 onClick={() => setActiveView(item.id)}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-all min-w-[52px] ${
-                  isActive ? 'text-emerald-600' : 'text-muted-foreground'
+                className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all min-w-[52px] press-effect ${
+                  isActive ? 'bg-emerald-50 dark:bg-emerald-900/30' : ''
                 }`}
               >
-                <Icon className={`h-5 w-5 ${isActive ? 'text-emerald-600' : ''}`} />
-                {isActive && <div className="h-1 w-1 rounded-full bg-emerald-500" />}
-                <span className={`text-[10px] ${isActive ? 'font-semibold text-emerald-600' : 'font-medium'}`}>
+                <Icon className={`h-5 w-5 transition-colors ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                <span className={`text-[10px] ${isActive ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
                   {item.label}
                 </span>
               </button>
@@ -331,13 +341,12 @@ export default function FinanceTracker() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-all min-w-[52px] ${
-                  ['budgets', 'goals', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600' : 'text-muted-foreground'
+                className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all min-w-[52px] press-effect ${
+                  ['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'bg-emerald-50 dark:bg-emerald-900/30' : ''
                 }`}
               >
-                <MoreHorizontal className={`h-5 w-5 ${['budgets', 'goals', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600' : ''}`} />
-                {['budgets', 'goals', 'categories', 'summary'].includes(activeView) && <div className="h-1 w-1 rounded-full bg-emerald-500" />}
-                <span className={`text-[10px] ${['budgets', 'goals', 'categories', 'summary'].includes(activeView) ? 'font-semibold text-emerald-600' : 'font-medium'}`}>
+                <MoreHorizontal className={`h-5 w-5 ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                <span className={`text-[10px] ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
                   More
                 </span>
               </button>

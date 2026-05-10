@@ -141,7 +141,7 @@ export function CategoriesView() {
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 press-effect">
               <Plus className="h-4 w-4 mr-1" /> Add Category
             </Button>
           </DialogTrigger>
@@ -183,7 +183,7 @@ export function CategoriesView() {
                   ))}
                 </div>
               </div>
-              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!form.name.trim()}>
+              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect" disabled={!form.name.trim()}>
                 Create Category
               </Button>
             </div>
@@ -193,28 +193,28 @@ export function CategoriesView() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3">
-        <Card className="bg-gradient-to-br from-rose-50 to-white dark:from-rose-950/20 dark:to-card shadow-sm transition-all duration-300 hover:-translate-y-0.5">
+        <Card className="border-0 bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-lg bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center">
-                <ArrowDownRight className="h-4 w-4 text-rose-600" />
+                <ArrowDownRight className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Expense Categories</p>
-                <p className="text-lg font-bold text-rose-600">{expenseCategories.length}</p>
+                <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{expenseCategories.length}</p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/20 dark:to-card shadow-sm transition-all duration-300 hover:-translate-y-0.5">
+        <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
-                <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+                <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Income Categories</p>
-                <p className="text-lg font-bold text-emerald-600">{incomeCategories.length}</p>
+                <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{incomeCategories.length}</p>
               </div>
             </div>
           </CardContent>
@@ -222,7 +222,7 @@ export function CategoriesView() {
       </div>
 
       {/* Info banner */}
-      <Card className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/10 border-amber-200 dark:border-amber-900/50 shadow-sm">
+      <Card className="border-0 bg-gradient-to-r from-amber-50/80 to-orange-50/30 dark:from-amber-950/40 dark:to-orange-950/10 backdrop-blur">
         <CardContent className="p-3 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
           <p className="text-xs text-amber-700 dark:text-amber-400">
@@ -232,10 +232,10 @@ export function CategoriesView() {
       </Card>
 
       {/* Expense Categories */}
-      <Card className="shadow-sm">
+      <Card className="border-0">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <ArrowDownRight className="h-4 w-4 text-rose-500" />
+            <ArrowDownRight className="h-4 w-4 text-rose-500 dark:text-rose-400" />
             Expense Categories
           </CardTitle>
         </CardHeader>
@@ -255,10 +255,10 @@ export function CategoriesView() {
       </Card>
 
       {/* Income Categories */}
-      <Card className="shadow-sm">
+      <Card className="border-0">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <ArrowUpRight className="h-4 w-4 text-emerald-500" />
+            <ArrowUpRight className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
             Income Categories
           </CardTitle>
         </CardHeader>

@@ -101,8 +101,34 @@ export interface DashboardData {
     balance: number;
     color: string;
   }[];
+  previousMonth: {
+    income: number;
+    expenses: number;
+  };
+  incomeChange: number;
+  expenseChange: number;
+  healthScore: number;
   targetMonth: number;
   targetYear: number;
 }
 
-export type ViewType = 'dashboard' | 'transactions' | 'accounts' | 'transfers' | 'budgets' | 'goals' | 'categories' | 'summary';
+export interface RecurringTransaction {
+  id: string;
+  amount: number;
+  type: TransactionType;
+  description: string;
+  frequency: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+  startDate: string;
+  endDate: string | null;
+  lastRunAt: string | null;
+  nextRunAt: string | null;
+  accountId: string;
+  categoryId: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  account: Account;
+  category: Category;
+}
+
+export type ViewType = 'dashboard' | 'transactions' | 'accounts' | 'transfers' | 'budgets' | 'goals' | 'categories' | 'summary' | 'recurring';

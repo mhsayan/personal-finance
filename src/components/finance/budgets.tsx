@@ -124,28 +124,28 @@ export function BudgetsView() {
     <div className="space-y-4">
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-l-4 border-l-emerald-500 shadow-sm bg-gradient-to-r from-emerald-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Budget</p>
-            <p className="text-lg font-bold text-emerald-600">{formatCurrency(totalBudget)}</p>
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalBudget)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-rose-500 shadow-sm bg-gradient-to-r from-rose-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Spent</p>
-            <p className="text-lg font-bold text-rose-600">{formatCurrency(totalSpent)}</p>
+            <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{formatCurrency(totalSpent)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-amber-500 shadow-sm bg-gradient-to-r from-amber-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Over Budget</p>
-            <p className="text-lg font-bold text-amber-600">{overBudgetCount}</p>
+            <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{overBudgetCount}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-teal-500 shadow-sm bg-gradient-to-r from-teal-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-teal-50/80 to-teal-50/30 dark:from-teal-950/40 dark:to-teal-950/10 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">On Track</p>
-            <p className="text-lg font-bold text-teal-600">{onTrackCount}</p>
+            <p className="text-lg font-bold text-teal-600 dark:text-teal-400">{onTrackCount}</p>
           </CardContent>
         </Card>
       </div>
@@ -160,7 +160,7 @@ export function BudgetsView() {
           <DialogTrigger asChild>
             <Button
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700"
+              className="bg-emerald-600 hover:bg-emerald-700 press-effect"
               disabled={availableCategories.length === 0}
             >
               <Plus className="h-4 w-4 mr-1" /> Set Budget
@@ -195,7 +195,7 @@ export function BudgetsView() {
               <p className="text-xs text-muted-foreground">
                 Budget for {monthName}
               </p>
-              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!form.categoryId || !form.amount || parseFloat(form.amount) <= 0}>
+              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect" disabled={!form.categoryId || !form.amount || parseFloat(form.amount) <= 0}>
                 Set Budget
               </Button>
             </div>
@@ -205,7 +205,7 @@ export function BudgetsView() {
 
       {/* Overall Progress */}
       {budgets.length > 0 && (
-        <Card className="shadow-sm bg-gradient-to-r from-emerald-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium">Overall Progress</span>
@@ -226,7 +226,7 @@ export function BudgetsView() {
               <span className="text-xs text-muted-foreground">
                 {totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0}% used
               </span>
-              <span className="text-xs font-medium text-emerald-600">
+              <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
                 {formatCurrency(totalBudget - totalSpent)} remaining
               </span>
             </div>
@@ -242,7 +242,7 @@ export function BudgetsView() {
           ))}
         </div>
       ) : budgets.length === 0 ? (
-        <Card>
+        <Card className="border-0">
           <CardContent className="py-12 text-center">
             <Target className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground">No budgets set for {monthName}</p>
@@ -263,7 +263,7 @@ export function BudgetsView() {
               const isOnTrack = percentage <= 70;
 
               return (
-                <Card key={budget.id} className={`shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 border-l-2 ${isOverBudget ? 'border-l-rose-500' : isWarning ? 'border-l-amber-500' : 'border-l-emerald-500'}`}>
+                <Card key={budget.id} className={`hover-lift border-l-2 bg-card/80 backdrop-blur ${isOverBudget ? 'border-l-rose-500' : isWarning ? 'border-l-amber-500' : 'border-l-emerald-500'}`}>
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-3">
@@ -314,9 +314,9 @@ export function BudgetsView() {
                     />
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">
-                        Spent: <span className="text-rose-500 font-medium">{formatCurrency(spent)}</span>
+                        Spent: <span className="text-rose-500 dark:text-rose-400 font-medium">{formatCurrency(spent)}</span>
                       </span>
-                      <span className={remaining >= 0 ? 'text-emerald-600 font-medium' : 'text-rose-600 font-medium'}>
+                      <span className={remaining >= 0 ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-rose-600 dark:text-rose-400 font-medium'}>
                         {remaining >= 0 ? `${formatCurrency(remaining)} left` : `${formatCurrency(Math.abs(remaining))} over`}
                       </span>
                     </div>

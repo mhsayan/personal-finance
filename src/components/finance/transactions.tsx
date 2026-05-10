@@ -21,8 +21,10 @@ import {
   Receipt,
   Calendar,
   Pencil,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isToday, isYesterday, isSameDay } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 
 function formatCurrency(amount: number): string {
@@ -32,6 +34,12 @@ function formatCurrency(amount: number): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(amount);
+}
+
+function getDateLabel(date: Date): string {
+  if (isToday(date)) return 'Today';
+  if (isYesterday(date)) return 'Yesterday';
+  return format(date, 'EEEE, MMMM d');
 }
 
 interface TransactionFormData {
@@ -66,6 +74,7 @@ export function TransactionsView() {
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [filterAccount, setFilterAccount] = useState<string>('all');
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
   const fetchData = useCallback(async () => {
     try {
@@ -172,6 +181,15 @@ export function TransactionsView() {
     }
   };
 
+  const toggleGroup = (dateKey: string) => {
+    setCollapsedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(dateKey)) next.delete(dateKey);
+      else next.add(dateKey);
+      return next;
+    });
+  };
+
   const filteredTransactions = transactions.filter((t) => {
     const matchesSearch = t.description.toLowerCase().includes(search.toLowerCase()) ||
       t.category.name.toLowerCase().includes(search.toLowerCase());
@@ -179,6 +197,16 @@ export function TransactionsView() {
     const matchesAccount = filterAccount === 'all' || t.accountId === filterAccount;
     return matchesSearch && matchesType && matchesAccount;
   });
+
+  // Group transactions by date
+  const groupedTransactions = filteredTransactions.reduce<Record<string, Transaction[]>>((groups, txn) => {
+    const dateKey = format(new Date(txn.date), 'yyyy-MM-dd');
+    if (!groups[dateKey]) groups[dateKey] = [];
+    groups[dateKey].push(txn);
+    return groups;
+  }, {});
+
+  const sortedDateKeys = Object.keys(groupedTransactions).sort((a, b) => b.localeCompare(a));
 
   const totalExpenses = filteredTransactions
     .filter((t) => t.type === 'EXPENSE')
@@ -264,7 +292,7 @@ export function TransactionsView() {
           }
         </SelectContent>
       </Select>
-      <Button onClick={onSubmit} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={disabled}>
+      <Button onClick={onSubmit} className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect" disabled={disabled}>
         {submitLabel}
       </Button>
     </div>
@@ -277,7 +305,7 @@ export function TransactionsView() {
         <h2 className="text-lg font-semibold">Transactions</h2>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 press-effect">
               <Plus className="h-4 w-4 mr-1" /> Add
             </Button>
           </DialogTrigger>
@@ -299,41 +327,41 @@ export function TransactionsView() {
 
       {/* Summary Stat Cards */}
       <div className="grid grid-cols-3 gap-3">
-        <Card className="bg-gradient-to-br from-slate-50 to-white shadow-sm">
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-slate-50/80 to-slate-50/30 dark:from-slate-900/40 dark:to-slate-900/10 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Transactions</p>
             <p className="text-lg font-bold">{filteredTransactions.length}</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-rose-50 to-white shadow-sm">
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Expenses</p>
-            <p className="text-lg font-bold text-rose-600">{formatCurrency(totalExpenses)}</p>
+            <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{formatCurrency(totalExpenses)}</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-emerald-50 to-white shadow-sm">
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Income</p>
-            <p className="text-lg font-bold text-emerald-600">{formatCurrency(totalIncome)}</p>
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalIncome)}</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Search and Filters */}
-      <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-lg">
+      <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-xl backdrop-blur">
         <div className="relative flex-1 min-w-[160px]">
           <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Search transactions..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 h-8 text-sm"
+            className="pl-8 h-8 text-sm bg-background/50"
           />
         </div>
         <div className="flex items-center gap-1.5">
           <Filter className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
           <Select value={filterType} onValueChange={setFilterType}>
-            <SelectTrigger className="w-[110px] h-8 text-sm">
+            <SelectTrigger className="w-[110px] h-8 text-sm bg-background/50">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
@@ -343,7 +371,7 @@ export function TransactionsView() {
             </SelectContent>
           </Select>
           <Select value={filterAccount} onValueChange={setFilterAccount}>
-            <SelectTrigger className="w-[130px] h-8 text-sm">
+            <SelectTrigger className="w-[130px] h-8 text-sm bg-background/50">
               <SelectValue placeholder="Account" />
             </SelectTrigger>
             <SelectContent>
@@ -356,15 +384,15 @@ export function TransactionsView() {
         </div>
       </div>
 
-      {/* Transaction List */}
+      {/* Transaction List - Grouped by Date */}
       {loading ? (
         <div className="space-y-2">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-16 bg-muted rounded-lg animate-pulse" />
+            <div key={i} className="h-16 bg-muted rounded-xl animate-pulse" />
           ))}
         </div>
       ) : filteredTransactions.length === 0 ? (
-        <Card>
+        <Card className="border-0">
           <CardContent className="py-12 text-center">
             <Receipt className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground">No transactions found</p>
@@ -373,74 +401,112 @@ export function TransactionsView() {
         </Card>
       ) : (
         <ScrollArea className="max-h-[calc(100vh-300px)]">
-          <div className="space-y-2">
-            {filteredTransactions.map((txn) => (
-              <Card key={txn.id} className="shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 border-l-2" style={{ borderLeftColor: txn.category.color }}>
-                <CardContent className="p-3">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}
-                    >
-                      {txn.type === 'INCOME' ? (
-                        <ArrowUpRight className="h-5 w-5" />
+          <div className="space-y-3">
+            {sortedDateKeys.map((dateKey) => {
+              const dateTxns = groupedTransactions[dateKey];
+              const dateObj = new Date(dateKey);
+              const dayTotal = dateTxns.reduce((sum, t) => sum + (t.type === 'EXPENSE' ? -t.amount : t.amount), 0);
+              const isCollapsed = collapsedGroups.has(dateKey);
+              
+              return (
+                <div key={dateKey}>
+                  {/* Date Header */}
+                  <button
+                    onClick={() => toggleGroup(dateKey)}
+                    className="w-full flex items-center justify-between py-2 px-1 group"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                        {getDateLabel(dateObj)}
+                      </span>
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                        {dateTxns.length}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs font-medium ${dayTotal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        {dayTotal >= 0 ? '+' : ''}{formatCurrency(dayTotal)}
+                      </span>
+                      {isCollapsed ? (
+                        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
                       ) : (
-                        <ArrowDownRight className="h-5 w-5" />
+                        <ChevronUp className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
                       )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
-                        <Badge variant="secondary" className="text-xs px-1.5 py-0 flex-shrink-0">
-                          {txn.category.name}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-muted-foreground">{txn.account.name}</span>
-                        <span className="text-xs text-muted-foreground">•</span>
-                        <span className="text-xs text-muted-foreground">
-                          {format(new Date(txn.date), 'MMM d, yyyy')}
-                        </span>
-                      </div>
+                  </button>
+
+                  {/* Transactions for this date */}
+                  {!isCollapsed && (
+                    <div className="space-y-1.5">
+                      {dateTxns.map((txn) => (
+                        <Card key={txn.id} className="shadow-sm hover-lift border-0 border-l-2" style={{ borderLeftColor: txn.category.color }}>
+                          <CardContent className="p-3 bg-card/80 backdrop-blur">
+                            <div className="flex items-center gap-3">
+                              <div
+                                className="h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                                style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}
+                              >
+                                {txn.type === 'INCOME' ? (
+                                  <ArrowUpRight className="h-5 w-5" />
+                                ) : (
+                                  <ArrowDownRight className="h-5 w-5" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
+                                  <Badge variant="secondary" className="text-xs px-1.5 py-0 flex-shrink-0">
+                                    {txn.category.name}
+                                  </Badge>
+                                </div>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className="text-xs text-muted-foreground">{txn.account.name}</span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 flex-shrink-0">
+                                <span className={`text-sm font-semibold ${txn.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                  {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
+                                </span>
+                                <div className="flex gap-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    onClick={() => {
+                                      setEditForm({
+                                        id: txn.id,
+                                        amount: txn.amount.toString(),
+                                        type: txn.type,
+                                        description: txn.description,
+                                        date: new Date(txn.date).toISOString().split('T')[0],
+                                        accountId: txn.accountId,
+                                        categoryId: txn.categoryId,
+                                      });
+                                      setEditDialogOpen(true);
+                                    }}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-rose-500 hover:text-rose-700"
+                                    onClick={() => handleDelete(txn.id)}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className={`text-sm font-semibold ${txn.type === 'INCOME' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                        {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
-                      </span>
-                      <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          onClick={() => {
-                            setEditForm({
-                              id: txn.id,
-                              amount: txn.amount.toString(),
-                              type: txn.type,
-                              description: txn.description,
-                              date: new Date(txn.date).toISOString().split('T')[0],
-                              accountId: txn.accountId,
-                              categoryId: txn.categoryId,
-                            });
-                            setEditDialogOpen(true);
-                          }}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-rose-500 hover:text-rose-700"
-                          onClick={() => handleDelete(txn.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  )}
+                </div>
+              );
+            })}
           </div>
         </ScrollArea>
       )}

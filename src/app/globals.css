@@ -154,3 +154,78 @@
     }
   }
 }
+
+/* Finance app specific styles */
+@layer utilities {
+  /* Glassmorphism card effect */
+  .glass-card {
+    background: oklch(1 0 0 / 70%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid oklch(1 0 0 / 20%);
+  }
+  .dark .glass-card {
+    background: oklch(0.2 0 0 / 60%);
+    border: 1px solid oklch(1 0 0 / 8%);
+  }
+
+  /* Subtle dot grid pattern for backgrounds */
+  .dot-grid-bg {
+    background-image: radial-gradient(circle, oklch(0.7 0 0 / 12%) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .dark .dot-grid-bg {
+    background-image: radial-gradient(circle, oklch(1 0 0 / 5%) 1px, transparent 1px);
+  }
+
+  /* Animated gradient border */
+  .animated-border {
+    position: relative;
+    overflow: hidden;
+  }
+  .animated-border::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #10b981, transparent);
+    animation: shimmer 3s infinite;
+  }
+  @keyframes shimmer {
+    0% { left: -100%; }
+    100% { left: 100%; }
+  }
+
+  /* Pulse glow for active items */
+  .glow-emerald {
+    box-shadow: 0 0 15px oklch(0.7 0.17 162 / 20%);
+  }
+  .dark .glow-emerald {
+    box-shadow: 0 0 15px oklch(0.7 0.17 162 / 10%);
+  }
+
+  /* Smooth hover lift */
+  .hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px -5px oklch(0 0 0 / 10%), 0 4px 10px -5px oklch(0 0 0 / 5%);
+  }
+  .dark .hover-lift:hover {
+    box-shadow: 0 8px 25px -5px oklch(0 0 0 / 25%), 0 4px 10px -5px oklch(0 0 0 / 15%);
+  }
+
+  /* Active press effect */
+  .press-effect:active {
+    transform: scale(0.97);
+  }
+
+  /* Custom focus ring */
+  .focus-emerald:focus-visible {
+    outline: 2px solid #10b981;
+    outline-offset: 2px;
+  }
+}

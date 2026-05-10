@@ -189,28 +189,28 @@ export function GoalsView() {
     <div className="space-y-4">
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-l-4 border-l-emerald-500 shadow-sm bg-gradient-to-r from-emerald-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Saved</p>
-            <p className="text-lg font-bold text-emerald-600">{formatCurrency(totalSaved)}</p>
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalSaved)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-teal-500 shadow-sm bg-gradient-to-r from-teal-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-teal-50/80 to-teal-50/30 dark:from-teal-950/40 dark:to-teal-950/10 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Target</p>
-            <p className="text-lg font-bold text-teal-600">{formatCurrency(totalTarget)}</p>
+            <p className="text-lg font-bold text-teal-600 dark:text-teal-400">{formatCurrency(totalTarget)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-amber-500 shadow-sm bg-gradient-to-r from-amber-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Active Goals</p>
-            <p className="text-lg font-bold text-amber-600">{activeGoals}</p>
+            <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{activeGoals}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-purple-500 shadow-sm bg-gradient-to-r from-purple-50 to-white">
+        <Card className="border-0 bg-gradient-to-br from-purple-50/80 to-purple-50/30 dark:from-purple-950/40 dark:to-purple-950/10 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Completed</p>
-            <p className="text-lg font-bold text-purple-600">{completedGoals}</p>
+            <p className="text-lg font-bold text-purple-600 dark:text-purple-400">{completedGoals}</p>
           </CardContent>
         </Card>
       </div>
@@ -223,7 +223,7 @@ export function GoalsView() {
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 press-effect">
               <Plus className="h-4 w-4 mr-1" /> New Goal
             </Button>
           </DialogTrigger>
@@ -275,7 +275,7 @@ export function GoalsView() {
                   ))}
                 </div>
               </div>
-              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!form.name.trim() || !form.targetAmount || parseFloat(form.targetAmount) <= 0}>
+              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect" disabled={!form.name.trim() || !form.targetAmount || parseFloat(form.targetAmount) <= 0}>
                 Create Goal
               </Button>
             </div>
@@ -291,7 +291,7 @@ export function GoalsView() {
           ))}
         </div>
       ) : goals.length === 0 ? (
-        <Card>
+        <Card className="border-0">
           <CardContent className="py-12 text-center">
             <PiggyBank className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground">No savings goals yet</p>
@@ -314,7 +314,7 @@ export function GoalsView() {
                 : null;
 
               return (
-                <Card key={goal.id} className={`shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group ${isComplete ? 'bg-gradient-to-r from-emerald-50 to-white' : 'bg-gradient-to-r from-amber-50 to-white'}`}>
+                <Card key={goal.id} className={`hover-lift border-0 group ${isComplete ? 'bg-gradient-to-r from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur' : 'bg-gradient-to-r from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur'}`}>
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
@@ -390,12 +390,12 @@ export function GoalsView() {
                     />
 
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-emerald-600 font-medium">
+                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
                         {formatCurrency(goal.currentAmount)} saved
                       </span>
                       <span className="text-muted-foreground">
                         {isComplete ? (
-                          <span className="text-emerald-600 font-medium">Goal reached! 🎉</span>
+                          <span className="text-emerald-600 dark:text-emerald-400 font-medium">Goal reached! 🎉</span>
                         ) : (
                           `${formatCurrency(remaining)} to go`
                         )}
@@ -434,7 +434,7 @@ export function GoalsView() {
               value={contributeForm.amount}
               onChange={(e) => setContributeForm({ ...contributeForm, amount: e.target.value })}
             />
-            <Button onClick={handleContribute} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!contributeForm.amount || parseFloat(contributeForm.amount) <= 0}>
+            <Button onClick={handleContribute} className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect" disabled={!contributeForm.amount || parseFloat(contributeForm.amount) <= 0}>
               Add Contribution
             </Button>
           </div>
@@ -490,7 +490,7 @@ export function GoalsView() {
                 ))}
               </div>
             </div>
-            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!editForm.name.trim() || !editForm.targetAmount || parseFloat(editForm.targetAmount) <= 0}>
+            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect" disabled={!editForm.name.trim() || !editForm.targetAmount || parseFloat(editForm.targetAmount) <= 0}>
               Save Changes
             </Button>
           </div>

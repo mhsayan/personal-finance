@@ -17,9 +17,10 @@ model Account {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  transactions     Transaction[]
-  transfersFrom    Transfer[]     @relation("TransferFrom")
-  transfersTo      Transfer[]     @relation("TransferTo")
+  transactions        Transaction[]
+  transfersFrom       Transfer[]     @relation("TransferFrom")
+  transfersTo         Transfer[]     @relation("TransferTo")
+  recurringTransactions RecurringTransaction[]
 }
 
 model Category {
@@ -32,6 +33,7 @@ model Category {
 
   transactions Transaction[]
   budgets      Budget[]
+  recurringTransactions RecurringTransaction[]
 }
 
 model Transaction {
@@ -86,4 +88,24 @@ model Goal {
   icon          String   @default("target")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+
+model RecurringTransaction {
+  id          String   @id @default(cuid())
+  amount      Float
+  type        String   // INCOME, EXPENSE
+  description String
+  frequency   String   // DAILY, WEEKLY, MONTHLY, YEARLY
+  startDate   DateTime
+  endDate     DateTime?
+  lastRunAt   DateTime?
+  nextRunAt   DateTime?
+  accountId   String
+  categoryId  String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  account  Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 }

@@ -53,9 +53,9 @@ function getAccountTypeLabel(type: string) {
 
 function getAccountGradient(type: string) {
   switch (type) {
-    case 'BANK': return 'bg-gradient-to-br from-emerald-50 to-white';
-    case 'CASH': return 'bg-gradient-to-br from-amber-50 to-white';
-    case 'CREDIT_CARD': return 'bg-gradient-to-br from-rose-50 to-white';
+    case 'BANK': return 'bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur';
+    case 'CASH': return 'bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur';
+    case 'CREDIT_CARD': return 'bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur';
     default: return '';
   }
 }
@@ -164,44 +164,44 @@ export function AccountsView() {
   return (
     <div className="space-y-4">
       {/* Net Worth Indicator */}
-      <Card className="bg-gradient-to-r from-emerald-50 via-teal-50 to-white shadow-sm">
+      <Card className="bg-gradient-to-r from-emerald-50/80 via-teal-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-emerald-950/10 backdrop-blur">
         <CardContent className="p-4 flex items-center justify-between">
           <div>
             <p className="text-sm text-muted-foreground">Total Net Worth</p>
-            <p className={`text-2xl font-bold ${totalBalance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            <p className={`text-2xl font-bold ${totalBalance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
               {formatCurrency(totalBalance)}
             </p>
           </div>
-          <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center">
-            <TrendingUp className="h-6 w-6 text-emerald-600" />
+          <div className="h-12 w-12 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+            <TrendingUp className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
           </div>
         </CardContent>
       </Card>
 
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-l-4 border-l-emerald-500 shadow-sm">
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Balance</p>
-            <p className="text-lg font-bold text-emerald-600">{formatCurrency(totalBalance)}</p>
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalBalance)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-teal-500 shadow-sm">
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Bank Accounts</p>
-            <p className="text-lg font-bold text-teal-600">{formatCurrency(bankTotal)}</p>
+            <p className="text-lg font-bold text-teal-600 dark:text-teal-400">{formatCurrency(bankTotal)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-amber-500 shadow-sm">
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Cash</p>
-            <p className="text-lg font-bold text-amber-600">{formatCurrency(cashTotal)}</p>
+            <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{formatCurrency(cashTotal)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-rose-500 shadow-sm">
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Credit Cards</p>
-            <p className="text-lg font-bold text-rose-600">{formatCurrency(creditTotal)}</p>
+            <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{formatCurrency(creditTotal)}</p>
           </CardContent>
         </Card>
       </div>
@@ -222,7 +222,7 @@ export function AccountsView() {
           </Button>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 press-effect">
                 <Plus className="h-4 w-4 mr-1" /> Add
               </Button>
             </DialogTrigger>
@@ -269,7 +269,7 @@ export function AccountsView() {
                     ))}
                   </div>
                 </div>
-                <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!form.name.trim()}>
+                <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect" disabled={!form.name.trim()}>
                   Create Account
                 </Button>
               </div>
@@ -298,7 +298,7 @@ export function AccountsView() {
           {accounts.map((account) => {
             const Icon = getAccountIcon(account.type);
             return (
-              <Card key={account.id} className={`shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 group border-b-2 ${getAccountGradient(account.type)}`} style={{ borderBottomColor: account.color }}>
+              <Card key={account.id} className={`hover-lift group border-b-2 ${getAccountGradient(account.type)}`} style={{ borderBottomColor: account.color }}>
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center gap-3">
@@ -345,7 +345,7 @@ export function AccountsView() {
                   </div>
                   <div className="mt-2">
                     <p className="text-xs text-muted-foreground">Balance</p>
-                    <p className={`text-xl font-bold ${account.balance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    <p className={`text-xl font-bold ${account.balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                       {formatCurrency(account.balance)}
                     </p>
                   </div>
@@ -401,7 +401,7 @@ export function AccountsView() {
                 ))}
               </div>
             </div>
-            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!editForm.name.trim()}>
+            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700 press-effect" disabled={!editForm.name.trim()}>
               Save Changes
             </Button>
           </div>
