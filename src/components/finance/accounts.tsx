@@ -105,6 +105,10 @@ export function AccountsView() {
   }, [fetchAccounts]);
 
   const handleCreate = async () => {
+    if (!form.name.trim()) {
+      toast({ title: 'Validation Error', description: 'Please enter an account name', variant: 'destructive' });
+      return;
+    }
     try {
       await api.createAccount({
         name: form.name,
@@ -122,6 +126,10 @@ export function AccountsView() {
   };
 
   const handleEdit = async () => {
+    if (!editForm.name.trim()) {
+      toast({ title: 'Validation Error', description: 'Please enter an account name', variant: 'destructive' });
+      return;
+    }
     try {
       await api.updateAccount({
         id: editForm.id,
@@ -261,7 +269,7 @@ export function AccountsView() {
                     ))}
                   </div>
                 </div>
-                <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700">
+                <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!form.name.trim()}>
                   Create Account
                 </Button>
               </div>
@@ -393,7 +401,7 @@ export function AccountsView() {
                 ))}
               </div>
             </div>
-            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!editForm.name.trim()}>
               Save Changes
             </Button>
           </div>

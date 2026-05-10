@@ -55,6 +55,8 @@ export const api = {
   getCategories: () => fetchAPI<Category[]>('/categories'),
   createCategory: (data: Partial<Category>) =>
     fetchAPI<Category>('/categories', { method: 'POST', body: JSON.stringify(data) }),
+  deleteCategory: (id: string) =>
+    fetchAPI<{ success: boolean }>(`/categories?id=${id}`, { method: 'DELETE' }),
 
   // Budgets
   getBudgets: (params?: Record<string, string>) => {

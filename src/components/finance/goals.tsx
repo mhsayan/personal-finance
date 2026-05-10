@@ -95,6 +95,14 @@ export function GoalsView() {
   }, [fetchGoals]);
 
   const handleCreate = async () => {
+    if (!form.name.trim()) {
+      toast({ title: 'Validation Error', description: 'Please enter a goal name', variant: 'destructive' });
+      return;
+    }
+    if (!form.targetAmount || parseFloat(form.targetAmount) <= 0) {
+      toast({ title: 'Validation Error', description: 'Please enter a valid target amount greater than 0', variant: 'destructive' });
+      return;
+    }
     try {
       await api.createGoal({
         name: form.name,
@@ -114,6 +122,14 @@ export function GoalsView() {
   };
 
   const handleEdit = async () => {
+    if (!editForm.name.trim()) {
+      toast({ title: 'Validation Error', description: 'Please enter a goal name', variant: 'destructive' });
+      return;
+    }
+    if (!editForm.targetAmount || parseFloat(editForm.targetAmount) <= 0) {
+      toast({ title: 'Validation Error', description: 'Please enter a valid target amount greater than 0', variant: 'destructive' });
+      return;
+    }
     try {
       await api.updateGoal({
         id: editForm.id,
@@ -133,6 +149,10 @@ export function GoalsView() {
   };
 
   const handleContribute = async () => {
+    if (!contributeForm.amount || parseFloat(contributeForm.amount) <= 0) {
+      toast({ title: 'Validation Error', description: 'Please enter a valid contribution amount greater than 0', variant: 'destructive' });
+      return;
+    }
     try {
       const goal = goals.find((g) => g.id === contributeForm.id);
       if (!goal) return;
@@ -255,7 +275,7 @@ export function GoalsView() {
                   ))}
                 </div>
               </div>
-              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700">
+              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!form.name.trim() || !form.targetAmount || parseFloat(form.targetAmount) <= 0}>
                 Create Goal
               </Button>
             </div>
@@ -414,7 +434,7 @@ export function GoalsView() {
               value={contributeForm.amount}
               onChange={(e) => setContributeForm({ ...contributeForm, amount: e.target.value })}
             />
-            <Button onClick={handleContribute} className="w-full bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={handleContribute} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!contributeForm.amount || parseFloat(contributeForm.amount) <= 0}>
               Add Contribution
             </Button>
           </div>
@@ -470,7 +490,7 @@ export function GoalsView() {
                 ))}
               </div>
             </div>
-            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={handleEdit} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!editForm.name.trim() || !editForm.targetAmount || parseFloat(editForm.targetAmount) <= 0}>
               Save Changes
             </Button>
           </div>

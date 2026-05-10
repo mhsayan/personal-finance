@@ -35,8 +35,12 @@ import {
   Tag,
   FileText,
   MoreHorizontal,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { format, addMonths, subMonths } from 'date-fns';
+import { useTheme } from 'next-themes';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const navItems: { id: ViewType; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -145,6 +149,7 @@ export default function FinanceTracker() {
     setSelectedMonth,
     setSelectedYear,
   } = useAppStore();
+  const { theme, setTheme } = useTheme();
   const seededRef = useRef(false);
 
   // Seed database on first load
@@ -234,8 +239,18 @@ export default function FinanceTracker() {
                 </h2>
               </div>
 
-              {/* Month Navigator - Mobile */}
+              {/* Theme Toggle + Month Navigator - Mobile */}
               <div className="flex items-center gap-1 lg:hidden">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                >
+                  <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                  <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                  <span className="sr-only">Toggle theme</span>
+                </Button>
                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handlePrevMonth}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -247,8 +262,18 @@ export default function FinanceTracker() {
                 </Button>
               </div>
 
-              {/* Month Navigator - Desktop */}
+              {/* Theme Toggle + Month Navigator - Desktop */}
               <div className="hidden lg:flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                >
+                  <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                  <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                  <span className="sr-only">Toggle theme</span>
+                </Button>
                 <Separator orientation="vertical" className="h-5 mr-1" />
                 <Button variant="outline" size="sm" className="rounded-full" onClick={handlePrevMonth}>
                   <ChevronLeft className="h-4 w-4" />
@@ -264,8 +289,18 @@ export default function FinanceTracker() {
           </header>
 
           {/* Content Area */}
-          <div className="flex-1 p-4 lg:p-6 bg-gradient-to-b from-background to-muted/20">
-            {renderView()}
+          <div className="flex-1 p-4 lg:p-6 bg-gradient-to-b from-background to-muted/20 overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeView}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2, ease: 'easeInOut' }}
+              >
+                {renderView()}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </main>
       </div>

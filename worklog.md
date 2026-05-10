@@ -99,3 +99,57 @@ Unresolved issues or risks:
 - Category deletion API not implemented (categories can be created but not deleted)
 - Transfer edit functionality not implemented (only create/delete)
 - No data validation on the frontend (empty amounts, invalid dates, etc.)
+
+---
+Task ID: 3
+Agent: Cron Review Agent (Round 2)
+Task: QA testing, form validation, dark mode, recent transactions widget, category deletion, page transitions
+
+Work Log:
+- Performed comprehensive QA testing with agent-browser across all 8 views
+- Found issue: forms could be submitted with empty required fields, dialog would close without feedback
+- Added client-side form validation to ALL 6 form dialogs:
+  - Transactions: amount > 0, date required, account/category must be selected, submit disabled until valid
+  - Accounts: name required, submit disabled until valid
+  - Transfers: amount > 0, date required, both accounts selected and different, submit disabled
+  - Budgets: amount > 0, category selected, submit disabled
+  - Goals: name required, targetAmount > 0, contribution amount > 0, submit disabled
+  - Categories: name required, submit disabled until valid
+- Added dark mode toggle using next-themes:
+  - Created ThemeProvider component at /src/components/theme-provider.tsx
+  - Updated layout.tsx to wrap children with ThemeProvider
+  - Added Sun/Moon toggle button in top header bar (both desktop and mobile)
+  - Dark mode CSS variables were already defined in globals.css
+- Added Recent Transactions widget to Dashboard:
+  - Shows up to 5 most recent transactions for the selected month
+  - Displays category-colored icon, description, account, date, and amount
+  - "View All →" button navigates to transactions view
+  - Empty state: "No transactions this month"
+  - Fetched alongside dashboard data using Promise.all
+- Added Category deletion:
+  - New DELETE endpoint in /api/categories/route.ts
+  - Checks for existing transactions before allowing deletion
+  - Auto-removes associated budgets
+  - Updated API client with deleteCategory method
+  - Updated Categories view: delete button on hover, transaction count display
+  - Added warning banner about deletion restrictions
+- Added Framer Motion page transitions:
+  - AnimatePresence with fade + slide (y: 8px) on view change
+  - 200ms duration with easeInOut timing
+  - Content area overflow-hidden for smooth transitions
+- All lint checks passing, zero console errors, zero page errors
+
+Stage Summary:
+- Form validation added to all 6 dialogs with disabled submit buttons
+- Dark mode fully functional with Sun/Moon toggle
+- Dashboard now shows recent transactions
+- Categories can be deleted (with safety checks for existing transactions)
+- Smooth page transitions between views using Framer Motion
+- Application has 8 views, all fully tested and working
+- Zero errors across all QA tests
+
+Unresolved issues or risks:
+- Transfer edit functionality not implemented (only create/delete)
+- No recurring transaction support yet
+- No currency symbol customization
+- Dashboard widgets are not customizable/reorderable

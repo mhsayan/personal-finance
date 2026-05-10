@@ -75,6 +75,14 @@ export function BudgetsView() {
   }, [fetchData]);
 
   const handleCreate = async () => {
+    if (!form.categoryId) {
+      toast({ title: 'Validation Error', description: 'Please select a category', variant: 'destructive' });
+      return;
+    }
+    if (!form.amount || parseFloat(form.amount) <= 0) {
+      toast({ title: 'Validation Error', description: 'Please enter a valid budget amount greater than 0', variant: 'destructive' });
+      return;
+    }
     try {
       await api.createBudget({
         amount: parseFloat(form.amount),
@@ -187,7 +195,7 @@ export function BudgetsView() {
               <p className="text-xs text-muted-foreground">
                 Budget for {monthName}
               </p>
-              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700">
+              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!form.categoryId || !form.amount || parseFloat(form.amount) <= 0}>
                 Set Budget
               </Button>
             </div>

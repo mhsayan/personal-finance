@@ -93,6 +93,22 @@ export function TransactionsView() {
   }, [fetchData]);
 
   const handleCreate = async () => {
+    if (!form.amount || parseFloat(form.amount) <= 0) {
+      toast({ title: 'Validation Error', description: 'Please enter a valid amount greater than 0', variant: 'destructive' });
+      return;
+    }
+    if (!form.date) {
+      toast({ title: 'Validation Error', description: 'Please select a date', variant: 'destructive' });
+      return;
+    }
+    if (!form.accountId) {
+      toast({ title: 'Validation Error', description: 'Please select an account', variant: 'destructive' });
+      return;
+    }
+    if (!form.categoryId) {
+      toast({ title: 'Validation Error', description: 'Please select a category', variant: 'destructive' });
+      return;
+    }
     try {
       await api.createTransaction({
         amount: parseFloat(form.amount),
@@ -112,6 +128,22 @@ export function TransactionsView() {
   };
 
   const handleEdit = async () => {
+    if (!editForm.amount || parseFloat(editForm.amount) <= 0) {
+      toast({ title: 'Validation Error', description: 'Please enter a valid amount greater than 0', variant: 'destructive' });
+      return;
+    }
+    if (!editForm.date) {
+      toast({ title: 'Validation Error', description: 'Please select a date', variant: 'destructive' });
+      return;
+    }
+    if (!editForm.accountId) {
+      toast({ title: 'Validation Error', description: 'Please select an account', variant: 'destructive' });
+      return;
+    }
+    if (!editForm.categoryId) {
+      toast({ title: 'Validation Error', description: 'Please select a category', variant: 'destructive' });
+      return;
+    }
     try {
       await api.updateTransaction({
         id: editForm.id,
@@ -158,11 +190,12 @@ export function TransactionsView() {
   const expenseCategories = categories.filter((c) => c.type === 'EXPENSE');
   const incomeCategories = categories.filter((c) => c.type === 'INCOME');
 
-  const TransactionForm = ({ formData, setFormData, onSubmit, submitLabel }: {
+  const TransactionForm = ({ formData, setFormData, onSubmit, submitLabel, disabled }: {
     formData: TransactionFormData;
     setFormData: (data: TransactionFormData) => void;
     onSubmit: () => void;
     submitLabel: string;
+    disabled?: boolean;
   }) => (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
@@ -231,7 +264,7 @@ export function TransactionsView() {
           }
         </SelectContent>
       </Select>
-      <Button onClick={onSubmit} className="w-full bg-emerald-600 hover:bg-emerald-700">
+      <Button onClick={onSubmit} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={disabled}>
         {submitLabel}
       </Button>
     </div>
@@ -258,6 +291,7 @@ export function TransactionsView() {
               setFormData={setForm}
               onSubmit={handleCreate}
               submitLabel="Add Transaction"
+              disabled={!form.amount || !form.date || !form.accountId || !form.categoryId}
             />
           </DialogContent>
         </Dialog>
@@ -423,6 +457,7 @@ export function TransactionsView() {
             setFormData={(data) => setEditForm(data as typeof editForm)}
             onSubmit={handleEdit}
             submitLabel="Save Changes"
+            disabled={!editForm.amount || !editForm.date || !editForm.accountId || !editForm.categoryId}
           />
         </DialogContent>
       </Dialog>

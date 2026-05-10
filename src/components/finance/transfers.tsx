@@ -86,11 +86,27 @@ export function TransfersView() {
   }, [fetchData]);
 
   const handleCreate = async () => {
+    if (!form.amount || parseFloat(form.amount) <= 0) {
+      toast({ title: 'Validation Error', description: 'Please enter a valid amount greater than 0', variant: 'destructive' });
+      return;
+    }
+    if (!form.date) {
+      toast({ title: 'Validation Error', description: 'Please select a date', variant: 'destructive' });
+      return;
+    }
+    if (!form.fromAccountId) {
+      toast({ title: 'Validation Error', description: 'Please select a source account', variant: 'destructive' });
+      return;
+    }
+    if (!form.toAccountId) {
+      toast({ title: 'Validation Error', description: 'Please select a destination account', variant: 'destructive' });
+      return;
+    }
+    if (form.fromAccountId === form.toAccountId) {
+      toast({ title: 'Validation Error', description: 'Source and destination accounts must be different', variant: 'destructive' });
+      return;
+    }
     try {
-      if (form.fromAccountId === form.toAccountId) {
-        toast({ title: 'Error', description: 'Cannot transfer to the same account', variant: 'destructive' });
-        return;
-      }
       await api.createTransfer({
         amount: parseFloat(form.amount),
         description: form.description,
@@ -225,7 +241,7 @@ export function TransfersView() {
                 </Select>
               </div>
 
-              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700">
+              <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={!form.amount || parseFloat(form.amount) <= 0 || !form.date || !form.fromAccountId || !form.toAccountId || form.fromAccountId === form.toAccountId}>
                 Complete Transfer
               </Button>
             </div>

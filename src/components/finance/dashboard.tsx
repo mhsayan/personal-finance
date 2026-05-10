@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { api } from './api';
-import { DashboardData, Goal, Account } from './types';
+import { DashboardData, Goal, Account, Transaction } from './types';
 import { useAppStore } from './store';
 import {
   BarChart,
@@ -37,8 +37,10 @@ import {
   Target,
   Calendar,
   Activity,
+  Receipt,
 } from 'lucide-react';
 import { format, getMonth } from 'date-fns';
+import { Button } from '@/components/ui/button';
 
 const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#d946ef', '#6b7280'];
 
@@ -63,16 +65,25 @@ function getAccountIcon(type: string) {
 export function DashboardView() {
   const { selectedMonth, selectedYear } = useAppStore();
   const [data, setData] = useState<DashboardData | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const { setActiveView } = useAppStore();
 
   const fetchDashboard = useCallback(async () => {
     try {
       setLoading(true);
-      const result = await api.getDashboard({
-        month: selectedMonth.toString(),
-        year: selectedYear.toString(),
-      });
-      setData(result);
+      const [dashboardResult, txnResult] = await Promise.all([
+        api.getDashboard({
+          month: selectedMonth.toString(),
+          year: selectedYear.toString(),
+        }),
+        api.getTransactions({
+          month: selectedMonth.toString(),
+          year: selectedYear.toString(),
+        }),
+      ]);
+      setData(dashboardResult);
+      setTransactions(txnResult);
     } catch (error) {
       console.error('Failed to fetch dashboard:', error);
     } finally {
@@ -270,6 +281,45 @@ export function DashboardView() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Recent Transactions */}
+      <Card className="shadow-sm">
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-emerald-500" />
+              Recent Transactions
+            </CardTitle>
+            <Button variant="ghost" size="sm" className="text-xs text-emerald-600 h-7" onClick={() => setActiveView('transactions')}>
+              View All →
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {transactions.length > 0 ? (
+            <div className="space-y-0.5">
+              {transactions.slice(0, 5).map((txn) => (
+                <div key={txn.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors">
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}>
+                    {txn.type === 'INCOME' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
+                    <p className="text-xs text-muted-foreground">{txn.account.name} · {format(new Date(txn.date), 'MMM d')}</p>
+                  </div>
+                  <span className={`text-sm font-semibold flex-shrink-0 ${txn.type === 'INCOME' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="h-24 flex items-center justify-center text-muted-foreground text-sm">
+              No transactions this month
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
