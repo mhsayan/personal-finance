@@ -8,11 +8,19 @@ import { AccountsView } from '@/components/finance/accounts';
 import { TransfersView } from '@/components/finance/transfers';
 import { BudgetsView } from '@/components/finance/budgets';
 import { GoalsView } from '@/components/finance/goals';
+import { CategoriesView } from '@/components/finance/categories';
+import { SummaryView } from '@/components/finance/summary';
 import { api } from '@/components/finance/api';
 import { ViewType } from '@/components/finance/types';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   LayoutDashboard,
   Receipt,
@@ -24,6 +32,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Wallet,
+  Tag,
+  FileText,
+  MoreHorizontal,
 } from 'lucide-react';
 import { format, addMonths, subMonths } from 'date-fns';
 
@@ -34,6 +45,8 @@ const navItems: { id: ViewType; label: string; icon: typeof LayoutDashboard }[] 
   { id: 'transfers', label: 'Transfers', icon: ArrowRightLeft },
   { id: 'budgets', label: 'Budgets', icon: Target },
   { id: 'goals', label: 'Goals', icon: PiggyBank },
+  { id: 'categories', label: 'Categories', icon: Tag },
+  { id: 'summary', label: 'Summary', icon: FileText },
 ];
 
 function formatMonthYear(month: number, year: number): string {
@@ -65,7 +78,7 @@ function SidebarContent({
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="p-4 flex items-center gap-3">
-        <div className="h-9 w-9 rounded-xl bg-emerald-600 flex items-center justify-center flex-shrink-0">
+        <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0">
           <Wallet className="h-5 w-5 text-white" />
         </div>
         {(!sidebarCollapsed || mobile) && (
@@ -87,10 +100,10 @@ function SidebarContent({
             <button
               key={item.id}
               onClick={() => onViewChange(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 border-l-2 ${
                 isActive
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-500'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground border-transparent'
               }`}
             >
               <Icon className="h-5 w-5 flex-shrink-0" />
@@ -163,6 +176,8 @@ export default function FinanceTracker() {
       case 'transfers': return <TransfersView />;
       case 'budgets': return <BudgetsView />;
       case 'goals': return <GoalsView />;
+      case 'categories': return <CategoriesView />;
+      case 'summary': return <SummaryView />;
       default: return <DashboardView />;
     }
   };
@@ -180,14 +195,14 @@ export default function FinanceTracker() {
     <div className="min-h-screen flex flex-col bg-background">
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col border-r bg-card w-64 flex-shrink-0 transition-all duration-300">
+        <aside className="hidden lg:flex flex-col border-r bg-gradient-to-b from-card to-muted/30 w-64 flex-shrink-0 transition-all duration-300">
           <SidebarContent {...sidebarProps} />
         </aside>
 
         {/* Main Content */}
         <main className="flex-1 flex flex-col min-w-0">
           {/* Top Bar */}
-          <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur shadow-sm supports-[backdrop-filter]:bg-background/60">
             <div className="flex items-center justify-between px-4 py-3">
               <div className="flex items-center gap-3">
                 {/* Mobile Menu */}
@@ -197,7 +212,7 @@ export default function FinanceTracker() {
                       <Menu className="h-5 w-5" />
                     </Button>
                   </SheetTrigger>
-                  <SheetContent side="left" className="w-64 p-0">
+                  <SheetContent side="left" className="w-64 p-0 shadow-xl">
                     <SheetHeader className="sr-only">
                       <SheetTitle>Navigation Menu</SheetTitle>
                     </SheetHeader>
@@ -234,13 +249,14 @@ export default function FinanceTracker() {
 
               {/* Month Navigator - Desktop */}
               <div className="hidden lg:flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={handlePrevMonth}>
+                <Separator orientation="vertical" className="h-5 mr-1" />
+                <Button variant="outline" size="sm" className="rounded-full" onClick={handlePrevMonth}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="text-sm font-medium min-w-[130px] text-center">
                   {formatMonthYear(selectedMonth, selectedYear)}
                 </span>
-                <Button variant="outline" size="sm" onClick={handleNextMonth}>
+                <Button variant="outline" size="sm" className="rounded-full" onClick={handleNextMonth}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -248,45 +264,66 @@ export default function FinanceTracker() {
           </header>
 
           {/* Content Area */}
-          <div className="flex-1 p-4 lg:p-6">
+          <div className="flex-1 p-4 lg:p-6 bg-gradient-to-b from-background to-muted/20">
             {renderView()}
           </div>
         </main>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden border-t bg-card safe-area-bottom">
-        <div className="flex items-center justify-around px-2 py-1">
-          {navItems.slice(0, 5).map((item) => {
+      <nav className="lg:hidden border-t bg-card shadow-[0_-1px_3px_rgba(0,0,0,0.08)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="flex items-center justify-around px-1 py-1">
+          {navItems.slice(0, 4).map((item) => {
             const isActive = activeView === item.id;
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 onClick={() => setActiveView(item.id)}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-all min-w-[56px] ${
+                className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-all min-w-[52px] ${
                   isActive ? 'text-emerald-600' : 'text-muted-foreground'
                 }`}
               >
                 <Icon className={`h-5 w-5 ${isActive ? 'text-emerald-600' : ''}`} />
-                <span className={`text-[10px] font-medium ${isActive ? 'text-emerald-600' : ''}`}>
+                {isActive && <div className="h-1 w-1 rounded-full bg-emerald-500" />}
+                <span className={`text-[10px] ${isActive ? 'font-semibold text-emerald-600' : 'font-medium'}`}>
                   {item.label}
                 </span>
               </button>
             );
           })}
-          {/* Goals button */}
-          <button
-            onClick={() => setActiveView('goals')}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-all min-w-[56px] ${
-              activeView === 'goals' ? 'text-emerald-600' : 'text-muted-foreground'
-            }`}
-          >
-            <PiggyBank className={`h-5 w-5 ${activeView === 'goals' ? 'text-emerald-600' : ''}`} />
-            <span className={`text-[10px] font-medium ${activeView === 'goals' ? 'text-emerald-600' : ''}`}>
-              Goals
-            </span>
-          </button>
+          {/* More menu for remaining items */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-all min-w-[52px] ${
+                  ['budgets', 'goals', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600' : 'text-muted-foreground'
+                }`}
+              >
+                <MoreHorizontal className={`h-5 w-5 ${['budgets', 'goals', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600' : ''}`} />
+                {['budgets', 'goals', 'categories', 'summary'].includes(activeView) && <div className="h-1 w-1 rounded-full bg-emerald-500" />}
+                <span className={`text-[10px] ${['budgets', 'goals', 'categories', 'summary'].includes(activeView) ? 'font-semibold text-emerald-600' : 'font-medium'}`}>
+                  More
+                </span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {navItems.slice(4).map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.id;
+                return (
+                  <DropdownMenuItem
+                    key={item.id}
+                    onClick={() => setActiveView(item.id)}
+                    className={`cursor-pointer ${isActive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : ''}`}
+                  >
+                    <Icon className="h-4 w-4 mr-2" />
+                    {item.label}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </nav>
     </div>

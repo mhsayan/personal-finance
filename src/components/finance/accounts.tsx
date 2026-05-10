@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { api } from './api';
@@ -48,6 +48,15 @@ function getAccountTypeLabel(type: string) {
     case 'CASH': return 'Cash';
     case 'CREDIT_CARD': return 'Credit Card';
     default: return type;
+  }
+}
+
+function getAccountGradient(type: string) {
+  switch (type) {
+    case 'BANK': return 'bg-gradient-to-br from-emerald-50 to-white';
+    case 'CASH': return 'bg-gradient-to-br from-amber-50 to-white';
+    case 'CREDIT_CARD': return 'bg-gradient-to-br from-rose-50 to-white';
+    default: return '';
   }
 }
 
@@ -146,6 +155,21 @@ export function AccountsView() {
 
   return (
     <div className="space-y-4">
+      {/* Net Worth Indicator */}
+      <Card className="bg-gradient-to-r from-emerald-50 via-teal-50 to-white shadow-sm">
+        <CardContent className="p-4 flex items-center justify-between">
+          <div>
+            <p className="text-sm text-muted-foreground">Total Net Worth</p>
+            <p className={`text-2xl font-bold ${totalBalance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+              {formatCurrency(totalBalance)}
+            </p>
+          </div>
+          <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center">
+            <TrendingUp className="h-6 w-6 text-emerald-600" />
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="border-l-4 border-l-emerald-500 shadow-sm">
@@ -197,6 +221,7 @@ export function AccountsView() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>New Account</DialogTitle>
+                <DialogDescription className="sr-only">Fill in the form below to add a new account.</DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <Input
@@ -265,7 +290,7 @@ export function AccountsView() {
           {accounts.map((account) => {
             const Icon = getAccountIcon(account.type);
             return (
-              <Card key={account.id} className="shadow-sm hover:shadow-md transition-all group">
+              <Card key={account.id} className={`shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 group border-b-2 ${getAccountGradient(account.type)}`} style={{ borderBottomColor: account.color }}>
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center gap-3">
@@ -328,6 +353,7 @@ export function AccountsView() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Account</DialogTitle>
+            <DialogDescription className="sr-only">Edit the details of this account.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <Input

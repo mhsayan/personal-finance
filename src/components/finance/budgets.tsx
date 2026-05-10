@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -116,25 +116,25 @@ export function BudgetsView() {
     <div className="space-y-4">
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-l-4 border-l-emerald-500 shadow-sm">
+        <Card className="border-l-4 border-l-emerald-500 shadow-sm bg-gradient-to-r from-emerald-50 to-white">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Budget</p>
             <p className="text-lg font-bold text-emerald-600">{formatCurrency(totalBudget)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-rose-500 shadow-sm">
+        <Card className="border-l-4 border-l-rose-500 shadow-sm bg-gradient-to-r from-rose-50 to-white">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Spent</p>
             <p className="text-lg font-bold text-rose-600">{formatCurrency(totalSpent)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-amber-500 shadow-sm">
+        <Card className="border-l-4 border-l-amber-500 shadow-sm bg-gradient-to-r from-amber-50 to-white">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Over Budget</p>
             <p className="text-lg font-bold text-amber-600">{overBudgetCount}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-teal-500 shadow-sm">
+        <Card className="border-l-4 border-l-teal-500 shadow-sm bg-gradient-to-r from-teal-50 to-white">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">On Track</p>
             <p className="text-lg font-bold text-teal-600">{onTrackCount}</p>
@@ -161,6 +161,7 @@ export function BudgetsView() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Set Budget</DialogTitle>
+              <DialogDescription className="sr-only">Select a category and set a monthly budget amount.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <Select
@@ -196,7 +197,7 @@ export function BudgetsView() {
 
       {/* Overall Progress */}
       {budgets.length > 0 && (
-        <Card className="shadow-sm">
+        <Card className="shadow-sm bg-gradient-to-r from-emerald-50 to-white">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium">Overall Progress</span>
@@ -254,7 +255,7 @@ export function BudgetsView() {
               const isOnTrack = percentage <= 70;
 
               return (
-                <Card key={budget.id} className="shadow-sm hover:shadow-md transition-shadow">
+                <Card key={budget.id} className={`shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 border-l-2 ${isOverBudget ? 'border-l-rose-500' : isWarning ? 'border-l-amber-500' : 'border-l-emerald-500'}`}>
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-3">

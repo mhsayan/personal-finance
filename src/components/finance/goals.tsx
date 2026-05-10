@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
@@ -169,25 +169,25 @@ export function GoalsView() {
     <div className="space-y-4">
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-l-4 border-l-emerald-500 shadow-sm">
+        <Card className="border-l-4 border-l-emerald-500 shadow-sm bg-gradient-to-r from-emerald-50 to-white">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Saved</p>
             <p className="text-lg font-bold text-emerald-600">{formatCurrency(totalSaved)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-teal-500 shadow-sm">
+        <Card className="border-l-4 border-l-teal-500 shadow-sm bg-gradient-to-r from-teal-50 to-white">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Target</p>
             <p className="text-lg font-bold text-teal-600">{formatCurrency(totalTarget)}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-amber-500 shadow-sm">
+        <Card className="border-l-4 border-l-amber-500 shadow-sm bg-gradient-to-r from-amber-50 to-white">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Active Goals</p>
             <p className="text-lg font-bold text-amber-600">{activeGoals}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-purple-500 shadow-sm">
+        <Card className="border-l-4 border-l-purple-500 shadow-sm bg-gradient-to-r from-purple-50 to-white">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Completed</p>
             <p className="text-lg font-bold text-purple-600">{completedGoals}</p>
@@ -210,6 +210,7 @@ export function GoalsView() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>New Savings Goal</DialogTitle>
+              <DialogDescription className="sr-only">Fill in the form below to create a new savings goal.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <Input
@@ -293,15 +294,15 @@ export function GoalsView() {
                 : null;
 
               return (
-                <Card key={goal.id} className="shadow-sm hover:shadow-md transition-all group">
+                <Card key={goal.id} className={`shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group ${isComplete ? 'bg-gradient-to-r from-emerald-50 to-white' : 'bg-gradient-to-r from-amber-50 to-white'}`}>
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
                         <div
-                          className="h-11 w-11 rounded-xl flex items-center justify-center text-lg"
+                          className="h-12 w-12 rounded-xl flex items-center justify-center"
                           style={{ backgroundColor: `${goal.color}15` }}
                         >
-                          {isComplete ? '🏆' : '🎯'}
+                          <span className="text-xl">{isComplete ? '🏆' : '🎯'}</span>
                         </div>
                         <div>
                           <p className="font-semibold text-sm">{goal.name}</p>
@@ -400,6 +401,7 @@ export function GoalsView() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add Contribution</DialogTitle>
+            <DialogDescription className="sr-only">Enter an amount to add to your savings goal.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
@@ -424,6 +426,7 @@ export function GoalsView() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Goal</DialogTitle>
+            <DialogDescription className="sr-only">Edit the details of this savings goal.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <Input

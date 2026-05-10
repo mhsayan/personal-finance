@@ -120,49 +120,49 @@ export function DashboardView() {
     <div className="space-y-4 lg:space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-        <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-muted-foreground truncate">Total Balance</p>
                 <p className="text-lg lg:text-2xl font-bold text-emerald-600 truncate">{formatCurrency(data.totalBalance)}</p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0 ml-2">
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-emerald-200 to-emerald-100 flex items-center justify-center flex-shrink-0 ml-2">
                 <Wallet className="h-5 w-5 text-emerald-600" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-teal-500 shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-l-4 border-l-teal-500 bg-gradient-to-br from-teal-50 to-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-muted-foreground truncate">Income</p>
                 <p className="text-lg lg:text-2xl font-bold text-teal-600 truncate">{formatCurrency(data.totalIncome)}</p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0 ml-2">
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-teal-200 to-teal-100 flex items-center justify-center flex-shrink-0 ml-2">
                 <ArrowUpRight className="h-5 w-5 text-teal-600" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-rose-500 shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-l-4 border-l-rose-500 bg-gradient-to-br from-rose-50 to-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-muted-foreground truncate">Expenses</p>
                 <p className="text-lg lg:text-2xl font-bold text-rose-600 truncate">{formatCurrency(data.totalExpenses)}</p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0 ml-2">
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-rose-200 to-rose-100 flex items-center justify-center flex-shrink-0 ml-2">
                 <ArrowDownRight className="h-5 w-5 text-rose-600" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-amber-500 shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-l-4 border-l-amber-500 bg-gradient-to-br from-amber-50 to-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="min-w-0 flex-1">
@@ -171,7 +171,7 @@ export function DashboardView() {
                   {formatCurrency(data.netSavings)}
                 </p>
               </div>
-              <div className={`h-10 w-10 rounded-full flex items-center justify-center flex-shrink-0 ml-2 ${data.netSavings >= 0 ? 'bg-amber-100' : 'bg-rose-100'}`}>
+              <div className={`h-10 w-10 rounded-full flex items-center justify-center flex-shrink-0 ml-2 ${data.netSavings >= 0 ? 'bg-gradient-to-br from-amber-200 to-amber-100' : 'bg-gradient-to-br from-rose-200 to-rose-100'}`}>
                 {data.netSavings >= 0 ? (
                   <TrendingUp className="h-5 w-5 text-amber-600" />
                 ) : (
@@ -185,7 +185,7 @@ export function DashboardView() {
 
       {/* Savings Rate + Account Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="shadow-sm">
+        <Card className="shadow-sm transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Activity className="h-4 w-4 text-emerald-500" />
@@ -196,6 +196,15 @@ export function DashboardView() {
             <div className="text-center">
               <div className="relative inline-flex items-center justify-center">
                 <svg className="h-28 w-28 -rotate-90" viewBox="0 0 100 100">
+                  <defs>
+                    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                      <feGaussianBlur stdDeviation="3" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
                   <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" strokeWidth="8" className="text-muted" />
                   <circle
                     cx="50" cy="50" r="40" fill="none"
@@ -203,16 +212,28 @@ export function DashboardView() {
                     strokeWidth="8"
                     strokeDasharray={`${Math.abs(savingsRate) * 2.51} 251`}
                     strokeLinecap="round"
+                    filter="url(#glow)"
+                    style={{ transition: 'stroke-dasharray 1s ease-in-out, stroke 0.5s ease-in-out' }}
                   />
                 </svg>
                 <span className="absolute text-xl font-bold">{savingsRate}%</span>
               </div>
               <p className="text-sm text-muted-foreground mt-2">{monthName}</p>
+              {/* Savings rate gradient bar: red (0%) to green (100%) */}
+              <div className="mt-3 mx-auto max-w-[120px]">
+                <div className="h-2 rounded-full overflow-hidden" style={{ background: 'linear-gradient(to right, #ef4444, #f59e0b, #10b981)' }}>
+                  <div className="h-full bg-white/80 dark:bg-black/40 rounded-full" style={{ marginLeft: `${Math.min(Math.max(savingsRate, 0), 100)}%`, width: `${100 - Math.min(Math.max(savingsRate, 0), 100)}%` }} />
+                </div>
+                <div className="flex justify-between mt-1">
+                  <span className="text-[10px] text-muted-foreground">0%</span>
+                  <span className="text-[10px] text-muted-foreground">100%</span>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2 shadow-sm">
+        <Card className="lg:col-span-2 shadow-sm transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Landmark className="h-4 w-4 text-emerald-500" />
@@ -220,11 +241,15 @@ export function DashboardView() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="space-y-1">
               {data.accountBreakdown.map((account) => {
                 const Icon = getAccountIcon(account.type);
                 return (
-                  <div key={account.id} className="flex items-center gap-3">
+                  <div key={account.id} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-muted/50 transition-colors duration-200 relative pl-4">
+                    <div
+                      className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full"
+                      style={{ backgroundColor: account.color }}
+                    />
                     <div
                       className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
                       style={{ backgroundColor: `${account.color}15`, color: account.color }}
@@ -249,7 +274,7 @@ export function DashboardView() {
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Monthly Trend */}
-        <Card className="shadow-sm">
+        <Card className="shadow-sm transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -261,6 +286,11 @@ export function DashboardView() {
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.monthlyTrend} barGap={4}>
+                  <defs>
+                    <filter id="barShadow" x="-20%" y="-20%" width="140%" height="140%">
+                      <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#10b981" floodOpacity="0.25" />
+                    </filter>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
                   <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
@@ -270,10 +300,12 @@ export function DashboardView() {
                       border: '1px solid var(--border)',
                       borderRadius: '8px',
                       fontSize: '12px',
+                      boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)',
+                      padding: '10px 14px',
                     }}
                     formatter={(value: number) => formatCurrency(value)}
                   />
-                  <Bar dataKey="income" fill="#10b981" radius={[4, 4, 0, 0]} name="Income" />
+                  <Bar dataKey="income" fill="#10b981" radius={[4, 4, 0, 0]} name="Income" filter="url(#barShadow)" />
                   <Bar dataKey="expense" fill="#ef4444" radius={[4, 4, 0, 0]} name="Expenses" />
                 </BarChart>
               </ResponsiveContainer>
@@ -282,7 +314,7 @@ export function DashboardView() {
         </Card>
 
         {/* Expense Breakdown */}
-        <Card className="shadow-sm">
+        <Card className="shadow-sm transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <DollarSign className="h-4 w-4 text-emerald-500" />
@@ -293,7 +325,7 @@ export function DashboardView() {
           <CardContent>
             {expenseCategoryData.length > 0 ? (
               <div className="flex items-center gap-4">
-                <div className="h-48 w-48 flex-shrink-0">
+                <div className="h-48 w-48 flex-shrink-0 relative">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -315,11 +347,18 @@ export function DashboardView() {
                           border: '1px solid var(--border)',
                           borderRadius: '8px',
                           fontSize: '12px',
+                          boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)',
+                          padding: '10px 14px',
                         }}
                         formatter={(value: number) => formatCurrency(value)}
                       />
                     </PieChart>
                   </ResponsiveContainer>
+                  {/* Center label showing total expenses */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-[10px] text-muted-foreground">Total</span>
+                    <span className="text-sm font-bold">{formatCurrency(data.totalExpenses)}</span>
+                  </div>
                 </div>
                 <div className="flex-1 space-y-1.5 max-h-48 overflow-y-auto pr-1">
                   {expenseCategoryData.slice(0, 6).map((cat) => (
@@ -341,7 +380,7 @@ export function DashboardView() {
       </div>
 
       {/* Daily Spending Trend */}
-      <Card className="shadow-sm">
+      <Card className="shadow-sm transition-all duration-300">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Calendar className="h-4 w-4 text-emerald-500" />
@@ -363,16 +402,20 @@ export function DashboardView() {
                       border: '1px solid var(--border)',
                       borderRadius: '8px',
                       fontSize: '12px',
+                      boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)',
+                      padding: '10px 14px',
                     }}
                     formatter={(value: number) => formatCurrency(value)}
                   />
                   <defs>
                     <linearGradient id="colorSpending" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#ef4444" stopOpacity={0.35} />
+                      <stop offset="30%" stopColor="#ef4444" stopOpacity={0.2} />
+                      <stop offset="70%" stopColor="#ef4444" stopOpacity={0.08} />
+                      <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <Area type="monotone" dataKey="amount" stroke="#ef4444" fill="url(#colorSpending)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="amount" stroke="#ef4444" fill="url(#colorSpending)" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: '#ef4444', strokeWidth: 2, fill: 'white' }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -387,7 +430,7 @@ export function DashboardView() {
       {/* Budget Progress + Goals */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Budget Progress */}
-        <Card className="shadow-sm">
+        <Card className="shadow-sm transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Target className="h-4 w-4 text-emerald-500" />
@@ -397,9 +440,17 @@ export function DashboardView() {
           </CardHeader>
           <CardContent>
             {data.budgetProgress.length > 0 ? (
-              <div className="space-y-3 max-h-64 overflow-y-auto">
-                {data.budgetProgress.map((budget) => (
-                  <div key={budget.id} className="space-y-1">
+              <div className="space-y-0 max-h-64 overflow-y-auto">
+                {data.budgetProgress.map((budget, idx) => (
+                  <div
+                    key={budget.id}
+                    className={`space-y-1 pl-3 border-l-2 ${
+                      budget.percentage > 90 ? 'border-l-rose-500' :
+                      budget.percentage > 70 ? 'border-l-amber-500' :
+                      'border-l-emerald-500'
+                    } ${idx > 0 ? 'pt-3' : ''}`}
+                  >
+                    {idx > 0 && <div className="-ml-3 mb-2 border-t border-border/50" />}
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <div
@@ -433,7 +484,7 @@ export function DashboardView() {
         </Card>
 
         {/* Goals */}
-        <Card className="shadow-sm">
+        <Card className="shadow-sm transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <PiggyBank className="h-4 w-4 text-emerald-500" />
@@ -442,13 +493,18 @@ export function DashboardView() {
           </CardHeader>
           <CardContent>
             {data.goals.length > 0 ? (
-              <div className="space-y-3 max-h-64 overflow-y-auto">
-                {data.goals.map((goal) => {
+              <div className="space-y-0 max-h-64 overflow-y-auto">
+                {data.goals.map((goal, idx) => {
                   const progress = goal.targetAmount > 0
                     ? Math.round((goal.currentAmount / goal.targetAmount) * 100)
                     : 0;
+                  const goalBorderColor = progress >= 100 ? 'border-l-emerald-500' : progress >= 50 ? 'border-l-amber-500' : 'border-l-rose-500';
                   return (
-                    <div key={goal.id} className="space-y-1">
+                    <div
+                      key={goal.id}
+                      className={`space-y-1 pl-3 border-l-2 ${goalBorderColor} ${idx > 0 ? 'pt-3' : ''}`}
+                    >
+                      {idx > 0 && <div className="-ml-3 mb-2 border-t border-border/50" />}
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium truncate">{goal.name}</span>
                         <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">{progress}%</span>

@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
@@ -139,60 +139,92 @@ export function TransfersView() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>New Transfer</DialogTitle>
+              <DialogDescription className="sr-only">Fill in the form below to create a new transfer between accounts.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
-              <Input
-                type="number"
-                step="0.01"
-                placeholder="Amount"
-                value={form.amount}
-                onChange={(e) => setForm({ ...form, amount: e.target.value })}
-              />
-              <Input
-                placeholder="Description (optional)"
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-              />
-              <Input
-                type="date"
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-              />
-              <Select
-                value={form.fromAccountId}
-                onValueChange={(v) => setForm({ ...form, fromAccountId: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="From Account" />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounts.map((acc) => (
-                    <SelectItem key={acc.id} value={acc.id}>
-                      {acc.name} ({formatCurrency(acc.balance)})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* Step 1: Amount */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-6 w-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">1</div>
+                  <span className="text-sm font-medium">Amount & Details</span>
+                </div>
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="Amount"
+                  value={form.amount}
+                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                />
+                <Input
+                  placeholder="Description (optional)"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+                <Input
+                  type="date"
+                  value={form.date}
+                  onChange={(e) => setForm({ ...form, date: e.target.value })}
+                />
+              </div>
+
+              {/* Step connector */}
               <div className="flex justify-center">
-                <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
-                  <ArrowDown className="h-4 w-4 text-muted-foreground" />
+                <div className="w-px h-6 bg-border" />
+              </div>
+
+              {/* Step 2: From Account */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-6 w-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">2</div>
+                  <span className="text-sm font-medium">From Account</span>
+                </div>
+                <Select
+                  value={form.fromAccountId}
+                  onValueChange={(v) => setForm({ ...form, fromAccountId: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="From Account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {accounts.map((acc) => (
+                      <SelectItem key={acc.id} value={acc.id}>
+                        {acc.name} ({formatCurrency(acc.balance)})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Flow connector */}
+              <div className="flex justify-center">
+                <div className="h-8 w-8 rounded-full bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center">
+                  <ArrowDown className="h-4 w-4 text-emerald-600" />
                 </div>
               </div>
-              <Select
-                value={form.toAccountId}
-                onValueChange={(v) => setForm({ ...form, toAccountId: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="To Account" />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounts.map((acc) => (
-                    <SelectItem key={acc.id} value={acc.id}>
-                      {acc.name} ({formatCurrency(acc.balance)})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+
+              {/* Step 3: To Account */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-6 w-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">3</div>
+                  <span className="text-sm font-medium">To Account</span>
+                </div>
+                <Select
+                  value={form.toAccountId}
+                  onValueChange={(v) => setForm({ ...form, toAccountId: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="To Account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {accounts.map((acc) => (
+                      <SelectItem key={acc.id} value={acc.id}>
+                        {acc.name} ({formatCurrency(acc.balance)})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <Button onClick={handleCreate} className="w-full bg-emerald-600 hover:bg-emerald-700">
                 Complete Transfer
               </Button>
@@ -203,7 +235,7 @@ export function TransfersView() {
 
       {/* Quick Credit Card Payment */}
       {creditCardAccounts.length > 0 && (bankAccounts.length > 0 || cashAccounts.length > 0) && (
-        <Card className="border-l-4 border-l-amber-500 shadow-sm">
+        <Card className="border-l-4 border-l-amber-500 shadow-sm bg-gradient-to-r from-amber-50 via-orange-50 to-white">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-amber-500" />
@@ -330,7 +362,7 @@ export function TransfersView() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1 text-sm">
                           <span className="font-medium truncate">{transfer.fromAccount.name}</span>
-                          <ArrowRight className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                          <ArrowRight className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0" />
                           <span className="font-medium truncate">{transfer.toAccount.name}</span>
                         </div>
                         <div className="flex items-center gap-2 mt-0.5">

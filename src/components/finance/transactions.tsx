@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { api } from './api';
@@ -148,6 +148,13 @@ export function TransactionsView() {
     return matchesSearch && matchesType && matchesAccount;
   });
 
+  const totalExpenses = filteredTransactions
+    .filter((t) => t.type === 'EXPENSE')
+    .reduce((sum, t) => sum + t.amount, 0);
+  const totalIncome = filteredTransactions
+    .filter((t) => t.type === 'INCOME')
+    .reduce((sum, t) => sum + t.amount, 0);
+
   const expenseCategories = categories.filter((c) => c.type === 'EXPENSE');
   const incomeCategories = categories.filter((c) => c.type === 'INCOME');
 
@@ -234,10 +241,7 @@ export function TransactionsView() {
     <div className="space-y-4">
       {/* Header with Add button */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Transactions</h2>
-          <p className="text-sm text-muted-foreground">{filteredTransactions.length} records</p>
-        </div>
+        <h2 className="text-lg font-semibold">Transactions</h2>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
@@ -247,6 +251,7 @@ export function TransactionsView() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>New Transaction</DialogTitle>
+              <DialogDescription className="sr-only">Fill in the form below to add a new transaction.</DialogDescription>
             </DialogHeader>
             <TransactionForm
               formData={form}
@@ -258,38 +263,63 @@ export function TransactionsView() {
         </Dialog>
       </div>
 
+      {/* Summary Stat Cards */}
+      <div className="grid grid-cols-3 gap-3">
+        <Card className="bg-gradient-to-br from-slate-50 to-white shadow-sm">
+          <CardContent className="p-3">
+            <p className="text-xs text-muted-foreground">Transactions</p>
+            <p className="text-lg font-bold">{filteredTransactions.length}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-rose-50 to-white shadow-sm">
+          <CardContent className="p-3">
+            <p className="text-xs text-muted-foreground">Expenses</p>
+            <p className="text-lg font-bold text-rose-600">{formatCurrency(totalExpenses)}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-emerald-50 to-white shadow-sm">
+          <CardContent className="p-3">
+            <p className="text-xs text-muted-foreground">Income</p>
+            <p className="text-lg font-bold text-emerald-600">{formatCurrency(totalIncome)}</p>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Search and Filters */}
-      <div className="flex gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+      <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-lg">
+        <div className="relative flex-1 min-w-[160px]">
+          <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Search transactions..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9"
+            className="pl-8 h-8 text-sm"
           />
         </div>
-        <Select value={filterType} onValueChange={setFilterType}>
-          <SelectTrigger className="w-[120px] h-9">
-            <SelectValue placeholder="Type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="EXPENSE">Expenses</SelectItem>
-            <SelectItem value="INCOME">Income</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={filterAccount} onValueChange={setFilterAccount}>
-          <SelectTrigger className="w-[150px] h-9">
-            <SelectValue placeholder="Account" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Accounts</SelectItem>
-            {accounts.map((acc) => (
-              <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-1.5">
+          <Filter className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+          <Select value={filterType} onValueChange={setFilterType}>
+            <SelectTrigger className="w-[110px] h-8 text-sm">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="EXPENSE">Expenses</SelectItem>
+              <SelectItem value="INCOME">Income</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filterAccount} onValueChange={setFilterAccount}>
+            <SelectTrigger className="w-[130px] h-8 text-sm">
+              <SelectValue placeholder="Account" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Accounts</SelectItem>
+              {accounts.map((acc) => (
+                <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Transaction List */}
@@ -311,7 +341,7 @@ export function TransactionsView() {
         <ScrollArea className="max-h-[calc(100vh-300px)]">
           <div className="space-y-2">
             {filteredTransactions.map((txn) => (
-              <Card key={txn.id} className="shadow-sm hover:shadow-md transition-shadow">
+              <Card key={txn.id} className="shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 border-l-2" style={{ borderLeftColor: txn.category.color }}>
                 <CardContent className="p-3">
                   <div className="flex items-center gap-3">
                     <div
@@ -386,6 +416,7 @@ export function TransactionsView() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Transaction</DialogTitle>
+            <DialogDescription className="sr-only">Edit the details of this transaction.</DialogDescription>
           </DialogHeader>
           <TransactionForm
             formData={editForm}

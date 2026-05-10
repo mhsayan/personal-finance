@@ -105,4 +105,4 @@ export interface DashboardData {
   targetYear: number;
 }
 
-export type ViewType = 'dashboard' | 'transactions' | 'accounts' | 'transfers' | 'budgets' | 'goals';
+export type ViewType = 'dashboard' | 'transactions' | 'accounts' | 'transfers' | 'budgets' | 'goals' | 'categories' | 'summary';
