@@ -37,16 +37,13 @@ import {
   Printer,
 } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, formatISO } from 'date-fns';
+import { formatCurrency as formatCurrencyUtil } from './utils';
 
 const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#d946ef', '#6b7280'];
 
 function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  const { currency, currencySymbol } = useAppStore.getState();
+  return formatCurrencyUtil(amount, currency, currencySymbol);
 }
 
 export function SummaryView() {

@@ -223,6 +223,15 @@
     transform: scale(0.97);
   }
 
+  /* Fade in animation for view transitions */
+  .animate-fadeIn {
+    animation: fadeIn 0.2s ease-in-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
   /* Custom focus ring */
   .focus-emerald:focus-visible {
     outline: 2px solid #10b981;

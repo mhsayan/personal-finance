@@ -40,18 +40,20 @@ import {
   Heart,
   ArrowRight,
   Shield,
+  ArrowRightLeft,
+  AlertTriangle,
+  AlertCircle,
+  Zap,
+  BarChart3,
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow, isToday, isYesterday, subDays } from 'date-fns';
+import { formatCurrency as formatCurrencyUtil, getRelativeTime as getRelativeTimeUtil } from './utils';
 
 const CHART_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#d946ef', '#6b7280'];
 
 function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  const { currency, currencySymbol } = useAppStore.getState();
+  return formatCurrencyUtil(amount, currency, currencySymbol);
 }
 
 function getAccountIcon(type: string) {
@@ -61,6 +63,10 @@ function getAccountIcon(type: string) {
     case 'CREDIT_CARD': return CreditCard;
     default: return Wallet;
   }
+}
+
+function getRelativeTime(dateString: string): string {
+  return getRelativeTimeUtil(dateString);
 }
 
 function ChangeIndicator({ value, label }: { value: number; label: string }) {
@@ -189,6 +195,19 @@ export function DashboardView() {
     ? Math.round((data.netSavings / data.totalIncome) * 100)
     : 0;
 
+  // Compute financial alerts
+  const overBudgetCategories = data.budgetProgress.filter(b => b.percentage >= 80);
+  const creditCardDebt = data.accountBreakdown
+    .filter(a => a.type === 'CREDIT_CARD')
+    .reduce((sum, a) => sum + Math.abs(a.balance), 0);
+  const lowSavingsRate = savingsRate < 20;
+
+  const hasAlerts = overBudgetCategories.length > 0 || creditCardDebt > 0 || lowSavingsRate;
+
+  // Top 3 spending categories for insights
+  const top3Categories = expenseCategoryData.slice(0, 3);
+  const top3Total = top3Categories.reduce((sum, c) => sum + c.value, 0);
+
   return (
     <div className="space-y-4 lg:space-y-6">
       {/* Summary Cards with Month-over-Month */}
@@ -258,10 +277,100 @@ export function DashboardView() {
         </Card>
       </div>
 
+      {/* Quick Actions */}
+      <div className="grid grid-cols-3 gap-3">
+        <Button
+          className="h-12 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white shadow-md shadow-emerald-500/20 press-effect transition-all duration-200"
+          onClick={() => setActiveView('transactions')}
+        >
+          <ArrowDownRight className="h-4 w-4 mr-2" />
+          <span className="text-sm font-medium">Add Expense</span>
+        </Button>
+        <Button
+          className="h-12 bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-white shadow-md shadow-teal-500/20 press-effect transition-all duration-200"
+          onClick={() => setActiveView('transactions')}
+        >
+          <ArrowUpRight className="h-4 w-4 mr-2" />
+          <span className="text-sm font-medium">Add Income</span>
+        </Button>
+        <Button
+          className="h-12 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-white shadow-md shadow-emerald-400/20 press-effect transition-all duration-200"
+          onClick={() => setActiveView('transfers')}
+        >
+          <ArrowRightLeft className="h-4 w-4 mr-2" />
+          <span className="text-sm font-medium">Transfer</span>
+        </Button>
+      </div>
+
+      {/* Financial Alerts */}
+      {hasAlerts && (
+        <div className="space-y-2">
+          {overBudgetCategories.map((budget) => (
+            <Card key={budget.id} className="border-0 shadow-sm bg-gradient-to-r from-amber-50/90 to-amber-50/40 dark:from-amber-950/40 dark:to-amber-950/10">
+              <CardContent className="p-3 flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-amber-700 dark:text-amber-300">Budget Alert: {budget.category.name}</p>
+                  <p className="text-xs text-amber-600/80 dark:text-amber-400/80">
+                    {budget.percentage}% of budget used ({formatCurrency(budget.spent)} / {formatCurrency(budget.amount)})
+                  </p>
+                </div>
+                <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300 border-0 text-xs">
+                  {budget.percentage >= 100 ? 'Over!' : 'Warning'}
+                </Badge>
+              </CardContent>
+            </Card>
+          ))}
+          {creditCardDebt > 0 && (
+            <Card className="border-0 shadow-sm bg-gradient-to-r from-rose-50/90 to-rose-50/40 dark:from-rose-950/40 dark:to-rose-950/10">
+              <CardContent className="p-3 flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center flex-shrink-0">
+                  <CreditCard className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-rose-700 dark:text-rose-300">Credit Card Balance</p>
+                  <p className="text-xs text-rose-600/80 dark:text-rose-400/80">
+                    Outstanding balance of {formatCurrency(creditCardDebt)} across credit cards
+                  </p>
+                </div>
+                <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300 border-0 text-xs">
+                  Debt
+                </Badge>
+              </CardContent>
+            </Card>
+          )}
+          {lowSavingsRate && (
+            <Card className="border-0 shadow-sm bg-gradient-to-r from-orange-50/90 to-orange-50/40 dark:from-orange-950/40 dark:to-orange-950/10">
+              <CardContent className="p-3 flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center flex-shrink-0">
+                  <PiggyBank className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-orange-700 dark:text-orange-300">Low Savings Rate</p>
+                  <p className="text-xs text-orange-600/80 dark:text-orange-400/80">
+                    Your savings rate is {savingsRate}% — aim for at least 20%
+                  </p>
+                </div>
+                <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900/60 dark:text-orange-300 border-0 text-xs">
+                  Low
+                </Badge>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Financial Health Score + Savings Rate + Account Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Health Score */}
         {data.healthScore !== undefined && <HealthScoreGauge score={data.healthScore} />}
+
+        {/* Gradient Separator - visual connector between health score and savings rate */}
+        <div className="hidden lg:block relative">
+          <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 w-1 h-24 rounded-full bg-gradient-to-b from-emerald-400/60 via-teal-400/40 to-transparent" />
+        </div>
 
         {/* Savings Rate */}
         <Card className="shadow-sm hover-lift border-0 bg-card/80 backdrop-blur">
@@ -342,44 +451,111 @@ export function DashboardView() {
         </Card>
       </div>
 
-      {/* Recent Transactions */}
-      <Card className="shadow-sm border-0 bg-card/80 backdrop-blur animated-border">
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
+      {/* Spending Insights + Recent Transactions */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Spending Insights */}
+        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur hover-lift">
+          <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-emerald-500" />
-              Recent Transactions
+              <BarChart3 className="h-4 w-4 text-emerald-500" />
+              Spending Insights
             </CardTitle>
-            <Button variant="ghost" size="sm" className="text-xs text-emerald-600 dark:text-emerald-400 h-7 press-effect" onClick={() => setActiveView('transactions')}>
-              View All <ArrowRight className="h-3 w-3 ml-1" />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {transactions.length > 0 ? (
-            <div className="space-y-0.5">
-              {transactions.slice(0, 5).map((txn) => (
-                <div key={txn.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors group">
-                  <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform" style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}>
-                    {txn.type === 'INCOME' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+            <CardDescription className="text-xs">Top 3 categories by spending</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {top3Categories.length > 0 ? (
+              <div className="space-y-4">
+                {top3Categories.map((cat, idx) => {
+                  const percentage = data.totalExpenses > 0
+                    ? Math.round((cat.value / data.totalExpenses) * 100)
+                    : 0;
+                  return (
+                    <div key={cat.name} className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div
+                            className="h-3 w-3 rounded-full flex-shrink-0"
+                            style={{ backgroundColor: cat.color }}
+                          />
+                          <span className="text-sm font-medium truncate">{cat.name}</span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className="text-sm font-semibold">{formatCurrency(cat.value)}</span>
+                          <Badge variant="secondary" className="text-xs h-5 px-1.5" style={{ backgroundColor: `${cat.color}15`, color: cat.color, border: 0 }}>
+                            {percentage}%
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="h-3 rounded-full bg-muted/50 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-1000 ease-out"
+                          style={{
+                            width: `${Math.max(percentage, 2)}%`,
+                            background: `linear-gradient(to right, ${cat.color}, ${cat.color}cc)`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+                {data.totalExpenses > 0 && (
+                  <div className="pt-2 border-t border-border/50">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">Top 3 total</span>
+                      <span className="text-xs font-medium">
+                        {formatCurrency(top3Total)} ({data.totalExpenses > 0 ? Math.round((top3Total / data.totalExpenses) * 100) : 0}% of all expenses)
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
-                    <p className="text-xs text-muted-foreground">{txn.account.name} · {format(new Date(txn.date), 'MMM d')}</p>
+                )}
+              </div>
+            ) : (
+              <div className="h-32 flex items-center justify-center text-muted-foreground text-sm">
+                No expense data yet
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Recent Transactions */}
+        <Card className="shadow-sm border-0 bg-card/80 backdrop-blur animated-border">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Receipt className="h-4 w-4 text-emerald-500" />
+                Recent Transactions
+              </CardTitle>
+              <Button variant="ghost" size="sm" className="text-xs text-emerald-600 dark:text-emerald-400 h-7 press-effect" onClick={() => setActiveView('transactions')}>
+                View All <ArrowRight className="h-3 w-3 ml-1" />
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {transactions.length > 0 ? (
+              <div className="space-y-0.5">
+                {transactions.slice(0, 5).map((txn) => (
+                  <div key={txn.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors group">
+                    <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform" style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}>
+                      {txn.type === 'INCOME' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{txn.description || txn.category.name}</p>
+                      <p className="text-xs text-muted-foreground">{txn.account.name} · {getRelativeTime(txn.date)}</p>
+                    </div>
+                    <span className={`text-sm font-semibold flex-shrink-0 ${txn.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                      {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
+                    </span>
                   </div>
-                  <span className={`text-sm font-semibold flex-shrink-0 ${txn.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                    {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="h-24 flex items-center justify-center text-muted-foreground text-sm">
-              No transactions this month
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="h-24 flex items-center justify-center text-muted-foreground text-sm">
+                No transactions this month
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

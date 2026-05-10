@@ -26,14 +26,11 @@ import {
 } from 'lucide-react';
 import { format, isToday, isYesterday, isSameDay } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import { formatCurrency as formatCurrencyUtil } from './utils';
 
 function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  const { currency, currencySymbol } = useAppStore.getState();
+  return formatCurrencyUtil(amount, currency, currencySymbol);
 }
 
 function getDateLabel(date: Date): string {

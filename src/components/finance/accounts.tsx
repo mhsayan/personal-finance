@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import { api } from './api';
-import { Account, AccountType } from './types';
+import { Account, AccountType, Transaction } from './types';
 import {
   Plus,
   Landmark,
@@ -20,17 +21,18 @@ import {
   ArrowRightLeft,
   TrendingUp,
   TrendingDown,
+  ArrowUpRight,
+  ArrowDownRight,
+  Shield,
+  Minus,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAppStore } from './store';
+import { formatCurrency as formatCurrencyUtil, getRelativeTime as getRelativeTimeUtil } from './utils';
 
 function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  const { currency, currencySymbol } = useAppStore.getState();
+  return formatCurrencyUtil(amount, currency, currencySymbol);
 }
 
 function getAccountIcon(type: string) {
@@ -60,9 +62,19 @@ function getAccountGradient(type: string) {
   }
 }
 
+function getRelativeTime(dateString: string): string {
+  return getRelativeTimeUtil(dateString);
+}
+
 const accountColors = [
   '#10b981', '#06b6d4', '#8b5cf6', '#f59e0b', '#ef4444', '#ec4899', '#84cc16', '#14b8a6',
 ];
+
+const TYPE_COLORS: Record<string, string> = {
+  BANK: '#10b981',
+  CASH: '#f59e0b',
+  CREDIT_CARD: '#ef4444',
+};
 
 interface AccountFormData {
   name: string;
@@ -82,6 +94,7 @@ export function AccountsView() {
   const { setActiveView } = useAppStore();
   const { toast } = useToast();
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [recentTransactions, setRecentTransactions] = useState<Record<string, Transaction[]>>({});
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -93,6 +106,22 @@ export function AccountsView() {
       setLoading(true);
       const data = await api.getAccounts();
       setAccounts(data);
+
+      // Fetch recent transactions for each account (last 2 per account)
+      const txnPromises = data.map(async (acc) => {
+        try {
+          const txns = await api.getTransactions({ accountId: acc.id });
+          return { accountId: acc.id, txns: txns.slice(0, 2) };
+        } catch {
+          return { accountId: acc.id, txns: [] as Transaction[] };
+        }
+      });
+      const txnResults = await Promise.all(txnPromises);
+      const txnMap: Record<string, Transaction[]> = {};
+      txnResults.forEach((result) => {
+        txnMap[result.accountId] = result.txns;
+      });
+      setRecentTransactions(txnMap);
     } catch (error) {
       console.error('Failed to fetch accounts:', error);
     } finally {
@@ -161,6 +190,20 @@ export function AccountsView() {
   const cashTotal = accounts.filter((a) => a.type === 'CASH').reduce((sum, a) => sum + a.balance, 0);
   const creditTotal = accounts.filter((a) => a.type === 'CREDIT_CARD').reduce((sum, a) => sum + a.balance, 0);
 
+  // Quick stats calculations
+  const totalAssets = bankTotal + cashTotal;
+  const totalLiabilities = Math.abs(creditTotal);
+  const netWorth = totalAssets - totalLiabilities;
+  const netWorthPositive = netWorth >= 0;
+
+  // Account type breakdown percentages (based on absolute balance)
+  const absTotalBalance = accounts.reduce((sum, acc) => sum + Math.abs(acc.balance), 0);
+  const typeBreakdown = [
+    { type: 'BANK', label: 'Bank', total: bankTotal, color: TYPE_COLORS.BANK, icon: Landmark },
+    { type: 'CASH', label: 'Cash', total: cashTotal, color: TYPE_COLORS.CASH, icon: Banknote },
+    { type: 'CREDIT_CARD', label: 'Credit Card', total: creditTotal, color: TYPE_COLORS.CREDIT_CARD, icon: CreditCard },
+  ].filter(t => accounts.some(a => a.type === t.type));
+
   return (
     <div className="space-y-4">
       {/* Net Worth Indicator */}
@@ -178,30 +221,125 @@ export function AccountsView() {
         </CardContent>
       </Card>
 
-      {/* Summary */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-0 shadow-sm">
+      {/* Quick Stats */}
+      <div className="grid grid-cols-3 gap-3">
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10">
           <CardContent className="p-3">
-            <p className="text-xs text-muted-foreground">Total Balance</p>
-            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalBalance)}</p>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="h-6 w-6 rounded-md bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
+                <Landmark className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <p className="text-xs text-muted-foreground">Total Assets</p>
+            </div>
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalAssets)}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Bank + Cash</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm">
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10">
           <CardContent className="p-3">
-            <p className="text-xs text-muted-foreground">Bank Accounts</p>
-            <p className="text-lg font-bold text-teal-600 dark:text-teal-400">{formatCurrency(bankTotal)}</p>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="h-6 w-6 rounded-md bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center">
+                <CreditCard className="h-3 w-3 text-rose-600 dark:text-rose-400" />
+              </div>
+              <p className="text-xs text-muted-foreground">Liabilities</p>
+            </div>
+            <p className={`text-lg font-bold ${totalLiabilities > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+              {formatCurrency(totalLiabilities)}
+            </p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Credit Cards</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm">
+        <Card className={`border-0 shadow-sm ${netWorthPositive ? 'bg-gradient-to-br from-teal-50/80 to-teal-50/30 dark:from-teal-950/40 dark:to-teal-950/10' : 'bg-gradient-to-br from-orange-50/80 to-orange-50/30 dark:from-orange-950/40 dark:to-orange-950/10'}`}>
           <CardContent className="p-3">
-            <p className="text-xs text-muted-foreground">Cash</p>
-            <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{formatCurrency(cashTotal)}</p>
+            <div className="flex items-center gap-2 mb-1">
+              <div className={`h-6 w-6 rounded-md flex items-center justify-center ${netWorthPositive ? 'bg-teal-100 dark:bg-teal-900/40' : 'bg-orange-100 dark:bg-orange-900/40'}`}>
+                <Shield className={`h-3 w-3 ${netWorthPositive ? 'text-teal-600 dark:text-teal-400' : 'text-orange-600 dark:text-orange-400'}`} />
+              </div>
+              <p className="text-xs text-muted-foreground">Net Worth</p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <p className={`text-lg font-bold ${netWorthPositive ? 'text-teal-600 dark:text-teal-400' : 'text-orange-600 dark:text-orange-400'}`}>
+                {formatCurrency(netWorth)}
+              </p>
+              <div className={`flex items-center ${netWorthPositive ? 'text-emerald-500' : 'text-orange-500'}`}>
+                {netWorthPositive ? (
+                  <TrendingUp className="h-3.5 w-3.5" />
+                ) : (
+                  <TrendingDown className="h-3.5 w-3.5" />
+                )}
+              </div>
+            </div>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Assets − Liabilities</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-3">
-            <p className="text-xs text-muted-foreground">Credit Cards</p>
-            <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{formatCurrency(creditTotal)}</p>
+      </div>
+
+      {/* Summary + Account Type Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-3">
+              <p className="text-xs text-muted-foreground">Total Balance</p>
+              <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalBalance)}</p>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-3">
+              <p className="text-xs text-muted-foreground">Bank Accounts</p>
+              <p className="text-lg font-bold text-teal-600 dark:text-teal-400">{formatCurrency(bankTotal)}</p>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-3">
+              <p className="text-xs text-muted-foreground">Cash</p>
+              <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{formatCurrency(cashTotal)}</p>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-3">
+              <p className="text-xs text-muted-foreground">Credit Cards</p>
+              <p className="text-lg font-bold text-rose-600 dark:text-rose-400">{formatCurrency(creditTotal)}</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Account Type Breakdown */}
+        <Card className="border-0 shadow-sm bg-card/80 backdrop-blur">
+          <CardHeader className="pb-2 pt-3 px-4">
+            <CardTitle className="text-sm font-semibold">Balance Distribution</CardTitle>
+          </CardHeader>
+          <CardContent className="pb-3 px-4">
+            <div className="space-y-2.5">
+              {typeBreakdown.map((tb) => {
+                const pct = absTotalBalance > 0 ? Math.round((Math.abs(tb.total) / absTotalBalance) * 100) : 0;
+                const Icon = tb.icon;
+                return (
+                  <div key={tb.type} className="flex items-center gap-3">
+                    <div
+                      className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ backgroundColor: `${tb.color}15`, color: tb.color }}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-medium">{tb.label}</span>
+                        <span className="text-xs text-muted-foreground">{formatCurrency(tb.total)} ({pct}%)</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-muted/50 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-700 ease-out"
+                          style={{
+                            width: `${Math.max(pct, 2)}%`,
+                            backgroundColor: tb.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -297,6 +435,7 @@ export function AccountsView() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {accounts.map((account) => {
             const Icon = getAccountIcon(account.type);
+            const accountTxns = recentTransactions[account.id] || [];
             return (
               <Card key={account.id} className={`hover-lift group border-b-2 ${getAccountGradient(account.type)}`} style={{ borderBottomColor: account.color }}>
                 <CardContent className="p-4">
@@ -349,6 +488,35 @@ export function AccountsView() {
                       {formatCurrency(account.balance)}
                     </p>
                   </div>
+
+                  {/* Recent Activity */}
+                  {accountTxns.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-border/50">
+                      <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-2">Recent Activity</p>
+                      <div className="space-y-1.5">
+                        {accountTxns.map((txn) => (
+                          <div key={txn.id} className="flex items-center gap-2">
+                            <div
+                              className="h-5 w-5 rounded flex items-center justify-center flex-shrink-0"
+                              style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}
+                            >
+                              {txn.type === 'INCOME' ? (
+                                <ArrowUpRight className="h-3 w-3" />
+                              ) : (
+                                <ArrowDownRight className="h-3 w-3" />
+                              )}
+                            </div>
+                            <span className="text-xs truncate flex-1 min-w-0">
+                              {txn.description || txn.category.name}
+                            </span>
+                            <span className={`text-xs font-medium flex-shrink-0 ${txn.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                              {txn.type === 'INCOME' ? '+' : '-'}{formatCurrency(txn.amount)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );

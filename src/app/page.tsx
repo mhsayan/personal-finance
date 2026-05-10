@@ -1,16 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { useAppStore } from '@/components/finance/store';
-import { DashboardView } from '@/components/finance/dashboard';
-import { TransactionsView } from '@/components/finance/transactions';
-import { AccountsView } from '@/components/finance/accounts';
-import { TransfersView } from '@/components/finance/transfers';
-import { BudgetsView } from '@/components/finance/budgets';
-import { GoalsView } from '@/components/finance/goals';
-import { CategoriesView } from '@/components/finance/categories';
-import { SummaryView } from '@/components/finance/summary';
-import { RecurringView } from '@/components/finance/recurring';
 import { api } from '@/components/finance/api';
 import { ViewType } from '@/components/finance/types';
 import { Button } from '@/components/ui/button';
@@ -41,10 +33,35 @@ import {
   Sparkles,
   Calendar,
   Repeat,
+  Loader2,
+  Settings,
+  RotateCcw,
 } from 'lucide-react';
 import { format, addMonths, subMonths } from 'date-fns';
 import { useTheme } from 'next-themes';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CURRENCY_MAP, CurrencyCode } from '@/components/finance/store';
+import { Budget, Account } from '@/components/finance/types';
+
+// Dynamic imports to reduce initial bundle size and prevent OOM during compilation
+const DashboardView = dynamic(() => import('@/components/finance/dashboard').then(m => ({ default: m.DashboardView })), { ssr: false, loading: () => <ViewLoader /> });
+const TransactionsView = dynamic(() => import('@/components/finance/transactions').then(m => ({ default: m.TransactionsView })), { ssr: false, loading: () => <ViewLoader /> });
+const AccountsView = dynamic(() => import('@/components/finance/accounts').then(m => ({ default: m.AccountsView })), { ssr: false, loading: () => <ViewLoader /> });
+const TransfersView = dynamic(() => import('@/components/finance/transfers').then(m => ({ default: m.TransfersView })), { ssr: false, loading: () => <ViewLoader /> });
+const BudgetsView = dynamic(() => import('@/components/finance/budgets').then(m => ({ default: m.BudgetsView })), { ssr: false, loading: () => <ViewLoader /> });
+const GoalsView = dynamic(() => import('@/components/finance/goals').then(m => ({ default: m.GoalsView })), { ssr: false, loading: () => <ViewLoader /> });
+const CategoriesView = dynamic(() => import('@/components/finance/categories').then(m => ({ default: m.CategoriesView })), { ssr: false, loading: () => <ViewLoader /> });
+const SummaryView = dynamic(() => import('@/components/finance/summary').then(m => ({ default: m.SummaryView })), { ssr: false, loading: () => <ViewLoader /> });
+const RecurringView = dynamic(() => import('@/components/finance/recurring').then(m => ({ default: m.RecurringView })), { ssr: false, loading: () => <ViewLoader /> });
+
+function ViewLoader() {
+  return (
+    <div className="flex items-center justify-center py-20">
+      <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+    </div>
+  );
+}
 
 const navItems: { id: ViewType; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -70,6 +87,7 @@ interface SidebarContentProps {
   onPrevMonth: () => void;
   onNextMonth: () => void;
   mobile?: boolean;
+  badges?: Record<string, 'amber' | 'red' | null>;
 }
 
 function SidebarContent({
@@ -80,6 +98,7 @@ function SidebarContent({
   onPrevMonth,
   onNextMonth,
   mobile = false,
+  badges = {},
 }: SidebarContentProps) {
   return (
     <div className="flex flex-col h-full">
@@ -103,6 +122,7 @@ function SidebarContent({
         {navItems.map((item) => {
           const isActive = activeView === item.id;
           const Icon = item.icon;
+          const badge = badges[item.id];
           return (
             <button
               key={item.id}
@@ -118,6 +138,14 @@ function SidebarContent({
               )}
               <Icon className={`h-5 w-5 flex-shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : ''}`} />
               {mobile && <span className="truncate">{item.label}</span>}
+              {badge && (
+                <div
+                  className={`ml-auto h-2.5 w-2.5 rounded-full flex-shrink-0 ${
+                    badge === 'amber' ? 'bg-amber-500' : 'bg-red-500'
+                  }`}
+                  title={badge === 'amber' ? 'Budget alert: >80% used' : 'Credit card balance > 0'}
+                />
+              )}
             </button>
           );
         })}
@@ -148,6 +176,82 @@ function SidebarContent({
   );
 }
 
+interface SettingsDialogContentProps {
+  currency: CurrencyCode;
+  setCurrency: (currency: CurrencyCode) => void;
+  resetting: boolean;
+  onResetData: () => void;
+}
+
+function SettingsDialogContent({ currency, setCurrency, resetting, onResetData }: SettingsDialogContentProps) {
+  return (
+    <DialogContent className="sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <Settings className="h-5 w-5 text-emerald-500" />
+          Settings
+        </DialogTitle>
+        <DialogDescription>
+          Manage your app preferences and data.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="space-y-6 py-2">
+        {/* Currency Selector */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Currency</label>
+          <Select value={currency} onValueChange={(val) => setCurrency(val as CurrencyCode)}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select currency" />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(CURRENCY_MAP) as CurrencyCode[]).map((code) => (
+                <SelectItem key={code} value={code}>
+                  {CURRENCY_MAP[code].symbol} {code} — {CURRENCY_MAP[code].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            Currency symbol: <span className="font-semibold">{CURRENCY_MAP[currency].symbol}</span>
+          </p>
+        </div>
+
+        <Separator />
+
+        {/* Reset Data */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Data Management</label>
+          <p className="text-xs text-muted-foreground">
+            Reset all data to demo values. This will replace your current data.
+          </p>
+          <Button
+            variant="destructive"
+            size="sm"
+            className="w-full"
+            onClick={onResetData}
+            disabled={resetting}
+          >
+            {resetting ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <RotateCcw className="h-4 w-4 mr-2" />
+            )}
+            {resetting ? 'Resetting...' : 'Reset Data'}
+          </Button>
+        </div>
+
+        <Separator />
+
+        {/* Version Info */}
+        <div className="text-center text-xs text-muted-foreground space-y-0.5">
+          <p className="font-medium">FinanceTrack v1.0.0</p>
+          <p>Built with Next.js 16 &amp; shadcn/ui</p>
+        </div>
+      </div>
+    </DialogContent>
+  );
+}
+
 export default function FinanceTracker() {
   const {
     activeView,
@@ -156,9 +260,15 @@ export default function FinanceTracker() {
     selectedYear,
     setSelectedMonth,
     setSelectedYear,
+    currency,
+    setCurrency,
   } = useAppStore();
   const { theme, setTheme } = useTheme();
   const seededRef = useRef(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [budgets, setBudgets] = useState<(Budget & { spent?: number; percentage?: number })[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
 
   // Seed database on first load
   useEffect(() => {
@@ -168,6 +278,35 @@ export default function FinanceTracker() {
       // May already be seeded
     });
   }, []);
+
+  // Fetch budgets and accounts for notification badges
+  useEffect(() => {
+    const fetchBadgeData = async () => {
+      try {
+        const [budgetsData, accountsData] = await Promise.all([
+          api.getBudgets({ month: String(selectedMonth), year: String(selectedYear) }),
+          api.getAccounts(),
+        ]);
+        setBudgets(budgetsData);
+        setAccounts(accountsData);
+      } catch {
+        // Silently fail for badges
+      }
+    };
+    fetchBadgeData();
+  }, [selectedMonth, selectedYear]);
+
+  // Compute notification badges
+  const badges = useMemo<Record<string, 'amber' | 'red' | null>>(() => {
+    const result: Record<string, 'amber' | 'red' | null> = {};
+    // Budgets: amber dot if any budget is > 80%
+    const hasOverBudget = budgets.some((b) => (b.percentage ?? 0) > 80);
+    if (hasOverBudget) result.budgets = 'amber';
+    // Accounts: red dot if any credit card has outstanding balance
+    const hasCreditCardDebt = accounts.some((a) => a.type === 'CREDIT_CARD' && a.balance > 0);
+    if (hasCreditCardDebt) result.accounts = 'red';
+    return result;
+  }, [budgets, accounts]);
 
   const handlePrevMonth = () => {
     const d = subMonths(new Date(selectedYear, selectedMonth - 1), 1);
@@ -179,6 +318,19 @@ export default function FinanceTracker() {
     const d = addMonths(new Date(selectedYear, selectedMonth - 1), 1);
     setSelectedMonth(d.getMonth() + 1);
     setSelectedYear(d.getFullYear());
+  };
+
+  const handleResetData = async () => {
+    setResetting(true);
+    try {
+      await api.seedDatabase();
+      setSettingsOpen(false);
+      window.location.reload();
+    } catch {
+      // Ignore errors
+    } finally {
+      setResetting(false);
+    }
   };
 
   const renderView = () => {
@@ -203,6 +355,7 @@ export default function FinanceTracker() {
     selectedYear,
     onPrevMonth: handlePrevMonth,
     onNextMonth: handleNextMonth,
+    badges,
   };
 
   return (
@@ -251,6 +404,20 @@ export default function FinanceTracker() {
 
               {/* Theme Toggle + Month Navigator - Mobile */}
               <div className="flex items-center gap-1 lg:hidden">
+                <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 press-effect">
+                      <Settings className="h-4 w-4" />
+                      <span className="sr-only">Settings</span>
+                    </Button>
+                  </DialogTrigger>
+                  <SettingsDialogContent
+                    currency={currency}
+                    setCurrency={setCurrency}
+                    resetting={resetting}
+                    onResetData={handleResetData}
+                  />
+                </Dialog>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -275,6 +442,20 @@ export default function FinanceTracker() {
 
               {/* Theme Toggle + Month Navigator - Desktop */}
               <div className="hidden lg:flex items-center gap-2">
+                <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 press-effect">
+                      <Settings className="h-4 w-4" />
+                      <span className="sr-only">Settings</span>
+                    </Button>
+                  </DialogTrigger>
+                  <SettingsDialogContent
+                    currency={currency}
+                    setCurrency={setCurrency}
+                    resetting={resetting}
+                    onResetData={handleResetData}
+                  />
+                </Dialog>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -301,17 +482,9 @@ export default function FinanceTracker() {
 
           {/* Content Area */}
           <div className="flex-1 p-4 lg:p-6 dot-grid-bg overflow-hidden">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeView}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2, ease: 'easeInOut' }}
-              >
-                {renderView()}
-              </motion.div>
-            </AnimatePresence>
+            <div key={activeView} className="animate-fadeIn">
+              {renderView()}
+            </div>
           </div>
         </main>
       </div>
