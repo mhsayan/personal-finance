@@ -25,6 +25,10 @@ import {
   ChevronUp,
   StickyNote,
   AlertTriangle,
+  Landmark,
+  Banknote,
+  CreditCard,
+  Wallet,
 } from 'lucide-react';
 import { format, isToday, isYesterday, isSameDay, differenceInDays, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
