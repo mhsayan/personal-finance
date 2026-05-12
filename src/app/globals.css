@@ -222,10 +222,10 @@
   }
   .hover-lift:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px -5px oklch(0 0 0 / 10%), 0 4px 10px -5px oklch(0 0 0 / 5%);
+    box-shadow: 0 8px 25px -5px oklch(0 0 0 / 8%), 0 2px 8px -2px oklch(0 0 0 / 4%);
   }
   .dark .hover-lift:hover {
-    box-shadow: 0 8px 25px -5px oklch(0 0 0 / 25%), 0 4px 10px -5px oklch(0 0 0 / 15%);
+    box-shadow: 0 8px 25px -5px oklch(0 0 0 / 20%), 0 2px 8px -2px oklch(0 0 0 / 10%);
   }
 
   /* Active press effect */
@@ -436,8 +436,53 @@
   }
   @keyframes tabBounce {
     0% { transform: scale(1); }
-    40% { transform: scale(1.12); }
-    70% { transform: scale(0.95); }
+    40% { transform: scale(1.08); }
+    70% { transform: scale(0.97); }
     100% { transform: scale(1); }
+  }
+
+  /* === REFINED STAT CARD === */
+  .stat-card {
+    border: 0;
+    box-shadow: 0 1px 2px 0 oklch(0 0 0 / 5%);
+    border-radius: 1rem;
+    background: oklch(1 0 0 / 80%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px -5px oklch(0 0 0 / 8%), 0 2px 8px -2px oklch(0 0 0 / 4%);
+  }
+  .dark .stat-card {
+    background: oklch(0.2 0 0 / 80%);
+  }
+  .dark .stat-card:hover {
+    box-shadow: 0 8px 25px -5px oklch(0 0 0 / 20%), 0 2px 8px -2px oklch(0 0 0 / 10%);
+  }
+
+  /* === SECTION DIVIDER === */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, oklch(0.7 0 0 / 15%), transparent);
+  }
+  .dark .section-divider {
+    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 8%), transparent);
+  }
+
+  /* === SUBTLE INNER SHADOW FOR DEPTH === */
+  .inner-glow {
+    box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 40%);
+  }
+  .dark .inner-glow {
+    box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 6%);
+  }
+
+  /* === NUMBER HIGHLIGHT === */
+  .number-highlight {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum', 'cv02';
+    letter-spacing: -0.02em;
   }
 }

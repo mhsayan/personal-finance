@@ -112,7 +112,7 @@ function SpendingCalendarHeatmap({
   const isCurrentMonth = selectedMonth === today.getMonth() + 1 && selectedYear === today.getFullYear();
 
   return (
-    <Card className="border-0 bg-card/80 backdrop-blur hover-lift">
+    <Card className="border-0 rounded-2xl bg-card/80 backdrop-blur hover-lift">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-semibold flex items-center gap-2">
           <Flame className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
@@ -128,7 +128,7 @@ function SpendingCalendarHeatmap({
           {dayLabels.map((label, i) => (
             <div
               key={`header-${i}`}
-              className="text-center text-[10px] font-semibold text-muted-foreground py-1"
+              className="text-center text-xs font-semibold text-muted-foreground py-1"
             >
               {label}
             </div>
@@ -179,7 +179,7 @@ function SpendingCalendarHeatmap({
 
         {/* Color legend */}
         <div className="flex items-center justify-center gap-3 mt-3 pt-3 border-t border-border/50">
-          <span className="text-[10px] text-muted-foreground">Less</span>
+          <span className="text-xs text-muted-foreground">Less</span>
           <div className="flex items-center gap-1">
             <div className="h-3 w-3 rounded-sm bg-muted/40 dark:bg-muted/20" title="No spending" />
             <div className="h-3 w-3 rounded-sm bg-emerald-200 dark:bg-emerald-800/50" title="Low" />
@@ -187,25 +187,25 @@ function SpendingCalendarHeatmap({
             <div className="h-3 w-3 rounded-sm bg-amber-300/80 dark:bg-amber-600/50" title="Medium" />
             <div className="h-3 w-3 rounded-sm bg-rose-400/80 dark:bg-rose-600/50" title="High" />
           </div>
-          <span className="text-[10px] text-muted-foreground">More</span>
+          <span className="text-xs text-muted-foreground">More</span>
         </div>
 
         {/* Summary stats */}
         <div className="grid grid-cols-3 gap-2 mt-3">
           <div className="text-center p-2 rounded-lg bg-muted/30">
-            <p className="text-[10px] text-muted-foreground">Max Day</p>
+            <p className="text-xs text-muted-foreground">Max Day</p>
             <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
               {maxSpending > 0 ? formatCurrency(maxSpending) : '-'}
             </p>
           </div>
           <div className="text-center p-2 rounded-lg bg-muted/30">
-            <p className="text-[10px] text-muted-foreground">Avg Day</p>
+            <p className="text-xs text-muted-foreground">Avg Day</p>
             <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
               {avgSpending > 0 ? formatCurrency(avgSpending) : '-'}
             </p>
           </div>
           <div className="text-center p-2 rounded-lg bg-muted/30">
-            <p className="text-[10px] text-muted-foreground">Active Days</p>
+            <p className="text-xs text-muted-foreground">Active Days</p>
             <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
               {spendingValues.length}/{daysInMonth.length}
             </p>
@@ -368,7 +368,7 @@ export function SummaryView() {
   const expenseCount = transactions.filter((t) => t.type === 'EXPENSE').length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 lg:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -419,10 +419,10 @@ export function SummaryView() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-200 to-emerald-100 dark:from-emerald-800 dark:to-emerald-900 flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-200 to-emerald-100 dark:from-emerald-800 dark:to-emerald-900 flex items-center justify-center">
                 <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
@@ -432,23 +432,23 @@ export function SummaryView() {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-0 bg-gradient-to-br from-teal-50/80 to-teal-50/30 dark:from-teal-950/40 dark:to-teal-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-teal-200 to-teal-100 dark:from-teal-800 dark:to-teal-900 flex items-center justify-center">
-                <ArrowUpRight className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-200 to-emerald-100 dark:from-emerald-800 dark:to-emerald-900 flex items-center justify-center">
+                <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Income</p>
-                <p className="text-base font-bold text-teal-600 dark:text-teal-400">{formatCurrency(data.totalIncome)}</p>
+                <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(data.totalIncome)}</p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="border-0 bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-rose-200 to-rose-100 dark:from-rose-800 dark:to-rose-900 flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-rose-200 to-rose-100 dark:from-rose-800 dark:to-rose-900 flex items-center justify-center">
                 <ArrowDownRight className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               </div>
               <div>
@@ -458,10 +458,10 @@ export function SummaryView() {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-0 bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-amber-200 to-amber-100 dark:from-amber-800 dark:to-amber-900 flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-amber-200 to-amber-100 dark:from-amber-800 dark:to-amber-900 flex items-center justify-center">
                 <DollarSign className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
@@ -475,7 +475,7 @@ export function SummaryView() {
 
       {/* Insights Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <Card className="border-0 bg-card/80 backdrop-blur hover-lift">
+        <Card className="border-0 rounded-2xl bg-card/80 backdrop-blur hover-lift">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
@@ -504,7 +504,7 @@ export function SummaryView() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2 border-0 bg-card/80 backdrop-blur hover-lift">
+        <Card className="lg:col-span-2 border-0 rounded-2xl bg-card/80 backdrop-blur hover-lift">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <PieChartIcon className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
@@ -563,7 +563,7 @@ export function SummaryView() {
       />
 
       {/* Full Month Daily Chart */}
-      <Card className="border-0 bg-card/80 backdrop-blur hover-lift">
+      <Card className="border-0 rounded-2xl bg-card/80 backdrop-blur hover-lift">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Calendar className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
@@ -602,7 +602,7 @@ export function SummaryView() {
       </Card>
 
       {/* 6-Month Trend */}
-      <Card className="border-0 bg-card/80 backdrop-blur hover-lift">
+      <Card className="border-0 rounded-2xl bg-card/80 backdrop-blur hover-lift">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
@@ -648,7 +648,7 @@ export function SummaryView() {
 
           {importResult ? (
             <div className="space-y-4">
-              <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur">
+              <Card className="border-0 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-3">
                     <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
@@ -765,7 +765,7 @@ export function SummaryView() {
       </Dialog>
 
       {/* Account Summary */}
-      <Card className="border-0">
+      <Card className="border-0 rounded-2xl">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Wallet className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />

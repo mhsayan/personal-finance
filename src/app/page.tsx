@@ -163,9 +163,9 @@ function SidebarContent({
 
       {/* Personalized Greeting */}
       <div className="px-4 pb-3">
-        <div className="rounded-xl bg-gradient-to-r from-emerald-50/80 to-teal-50/50 dark:from-emerald-950/40 dark:to-teal-950/20 p-3">
+        <div className="rounded-xl bg-gradient-to-r from-emerald-50/80 to-teal-50/50 dark:from-emerald-950/40 dark:to-teal-950/20 p-3.5">
           <p className="text-sm font-semibold text-gradient-emerald">Hi there 👋</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5" suppressHydrationWarning>{getGreeting()}{mounted ? ' · ' : ''}{monthLabel} spending</p>
+          <p className="text-xs text-muted-foreground mt-0.5" suppressHydrationWarning>{getGreeting()}{mounted ? ' · ' : ''}{monthLabel} spending</p>
         </div>
       </div>
 
@@ -183,12 +183,12 @@ function SidebarContent({
               onClick={() => onViewChange(item.id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 relative press-effect ${
                 isActive
-                  ? 'bg-gradient-to-r from-emerald-100 to-teal-50 text-emerald-700 dark:from-emerald-900/40 dark:to-teal-900/20 dark:text-emerald-300 shadow-sm'
+                  ? 'bg-gradient-to-r from-emerald-100 to-teal-50 text-emerald-700 dark:from-emerald-900/40 dark:to-teal-900/20 dark:text-emerald-300 shadow-sm tracking-wide'
                   : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
               }`}
             >
               {isActive && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-emerald-500" />
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-6 rounded-r-full bg-emerald-500" />
               )}
               <Icon className={`h-5 w-5 flex-shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : ''}`} />
               {mobile && <span className="truncate">{item.label}</span>}
@@ -229,7 +229,7 @@ function SidebarContent({
 
       {/* Footer */}
       <div className="p-4 border-t border-border/50">
-        <p className="text-[10px] text-muted-foreground text-center">
+        <p className="text-xs opacity-60 text-muted-foreground text-center">
           FinanceTrack v1.0 • Built with ❤️
         </p>
       </div>
@@ -662,7 +662,7 @@ export default function FinanceTracker() {
         {/* Main Content */}
         <main className="flex-1 flex flex-col min-w-0">
           {/* Top Bar */}
-          <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60">
+          <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
             <div className="flex items-center justify-between px-4 py-3">
               <div className="flex items-center gap-3">
                 {/* Mobile Menu */}
@@ -702,7 +702,7 @@ export default function FinanceTracker() {
                     <Button variant="ghost" size="icon" className="h-8 w-8 press-effect relative">
                       <Bell className="h-4 w-4" />
                       {unreadCount > 0 && (
-                        <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-background">
+                        <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 shadow-sm text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-background">
                           {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                       )}
@@ -743,13 +743,13 @@ export default function FinanceTracker() {
                   <span className="sr-only">Toggle theme</span>
                 </Button>
                 <Separator orientation="vertical" className="h-5" />
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handlePrevMonth}>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handlePrevMonth}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="text-xs font-medium min-w-[80px] text-center">
                   {format(new Date(selectedYear, selectedMonth - 1), 'MMM yyyy')}
                 </span>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleNextMonth}>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleNextMonth}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -761,7 +761,7 @@ export default function FinanceTracker() {
                     <Button variant="ghost" size="icon" className="h-8 w-8 press-effect relative">
                       <Bell className="h-4 w-4" />
                       {unreadCount > 0 && (
-                        <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-background">
+                        <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 shadow-sm text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-background">
                           {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                       )}
@@ -841,7 +841,7 @@ export default function FinanceTracker() {
                 <div className="relative flex items-center justify-center h-6 w-6">
                   <Icon className={`h-[22px] w-[22px] transition-colors ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
                   {isActive && (
-                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-[3px] rounded-full bg-emerald-500 badge-pulse" />
+                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-4 rounded-full bg-emerald-500 badge-pulse" />
                   )}
                 </div>
                 <span className={`text-[10px] leading-tight ${isActive ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
@@ -861,7 +861,7 @@ export default function FinanceTracker() {
                 <div className="relative flex items-center justify-center h-6 w-6">
                   <MoreHorizontal className={`h-[22px] w-[22px] ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
                   {['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) && (
-                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-[3px] rounded-full bg-emerald-500 badge-pulse" />
+                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-4 rounded-full bg-emerald-500 badge-pulse" />
                   )}
                 </div>
                 <span className={`text-[10px] leading-tight ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>

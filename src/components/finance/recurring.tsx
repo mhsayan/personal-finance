@@ -511,7 +511,7 @@ export function RecurringView() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 lg:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -539,19 +539,19 @@ export function RecurringView() {
 
       {/* Summary */}
       <div className="grid grid-cols-3 gap-3">
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 shadow-sm rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Active</p>
             <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{activeCount}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 shadow-sm rounded-2xl bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Paused</p>
             <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{pausedCount}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 shadow-sm rounded-2xl bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Est. Monthly</p>
             <p className={`text-lg font-bold ${totalMonthlyAmount >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
@@ -563,7 +563,7 @@ export function RecurringView() {
 
       {/* Monthly Cost Breakdown Chart */}
       {recurring.length > 0 && (
-        <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-emerald-950/10 backdrop-blur">
+        <Card className="border-0 shadow-sm hover-lift rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -619,7 +619,7 @@ export function RecurringView() {
 
       {/* Next 30 Days Preview */}
       {upcomingEvents.length > 0 && (
-        <Card className="border-0 shadow-sm hover-lift bg-card/80 backdrop-blur">
+        <Card className="border-0 shadow-sm hover-lift rounded-2xl bg-card/80 backdrop-blur">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <CalendarDays className="h-4 w-4 text-emerald-500" />
@@ -646,8 +646,8 @@ export function RecurringView() {
                       </div>
                       {/* Date badge */}
                       <div className="flex-shrink-0 w-14">
-                        <p className="text-[11px] font-semibold text-muted-foreground">{format(event.date, 'MMM d')}</p>
-                        <p className="text-[10px] text-muted-foreground/70">{format(event.date, 'EEE')}</p>
+                        <p className="text-xs font-semibold text-muted-foreground">{format(event.date, 'MMM d')}</p>
+                        <p className="text-xs text-muted-foreground/70">{format(event.date, 'EEE')}</p>
                       </div>
                       {/* Content */}
                       <div className="flex-1 min-w-0">
@@ -656,7 +656,7 @@ export function RecurringView() {
                             className="h-5 w-5 rounded flex items-center justify-center flex-shrink-0"
                             style={{ backgroundColor: `${event.item.category.color}15`, color: event.item.category.color }}
                           >
-                            <span className="text-[10px]">{getFrequencyIcon(event.item.frequency)}</span>
+                            <span className="text-xs">{getFrequencyIcon(event.item.frequency)}</span>
                           </div>
                           <p className="text-xs font-medium truncate">{event.item.description || event.item.category.name}</p>
                         </div>
@@ -667,7 +667,7 @@ export function RecurringView() {
                       </span>
                       {/* Countdown */}
                       {countdown && (
-                        <Badge variant="secondary" className={`text-[10px] px-1.5 py-0 border-0 flex-shrink-0 ${
+                        <Badge variant="secondary" className={`text-xs px-1.5 py-0 border-0 flex-shrink-0 ${
                           countdown === 'today' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' :
                           countdown === 'tomorrow' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' :
                           'bg-muted/60 text-muted-foreground'
@@ -693,7 +693,7 @@ export function RecurringView() {
           ))}
         </div>
       ) : recurring.length === 0 ? (
-        <Card className="border-0">
+        <Card className="border-0 rounded-2xl">
           <CardContent className="py-12 text-center">
             <Repeat className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground">No recurring transactions</p>
@@ -715,19 +715,19 @@ export function RecurringView() {
                   open={openGroups[freq]}
                   onOpenChange={() => toggleGroup(freq)}
                 >
-                  <Card className="border-0 shadow-sm bg-card/80 backdrop-blur">
+                  <Card className="border-0 shadow-sm rounded-2xl bg-card/80 backdrop-blur">
                     <CollapsibleTrigger asChild>
                       <CardHeader className="pb-2 cursor-pointer hover:bg-muted/30 transition-colors rounded-t-xl">
                         <div className="flex items-center justify-between">
                           <CardTitle className="text-sm font-semibold flex items-center gap-2">
                             <span className="text-base">{getFrequencyIcon(freq)}</span>
                             {getFrequencyLabel(freq)}
-                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 border-0">
+                            <Badge variant="secondary" className="text-xs px-1.5 py-0 border-0">
                               {items.length}
                             </Badge>
                           </CardTitle>
                           <div className="flex items-center gap-3">
-                            <div className="flex items-center gap-2 text-[11px]">
+                            <div className="flex items-center gap-2 text-xs">
                               {groupIncome > 0 && (
                                 <span className="text-emerald-600 dark:text-emerald-400 font-medium">+{formatCurrency(groupIncome)}</span>
                               )}
@@ -751,11 +751,11 @@ export function RecurringView() {
                             const nextDate = getNextExecutionDate(item);
                             const countdown = nextDate ? getCountdownText(nextDate) : null;
                             return (
-                              <Card key={item.id} className={`border-0 shadow-none bg-muted/30 hover:bg-muted/50 transition-colors border-l-2 ${item.isActive ? 'border-l-emerald-500' : 'border-l-muted-foreground/30'}`}>
+                              <Card key={item.id} className={`border-0 shadow-none rounded-2xl bg-muted/30 hover:bg-muted/50 transition-colors border-l-2 ${item.isActive ? 'border-l-emerald-500' : 'border-l-muted-foreground/30'}`}>
                                 <CardContent className="p-3">
                                   <div className="flex items-start gap-2.5">
                                     <div
-                                      className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                                      className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0"
                                       style={{ backgroundColor: `${item.category.color}15`, color: item.category.color }}
                                     >
                                       <span className="text-sm">{getFrequencyIcon(item.frequency)}</span>
@@ -763,11 +763,11 @@ export function RecurringView() {
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center gap-1.5 mb-0.5">
                                         <p className="text-sm font-medium truncate">{item.description || item.category.name}</p>
-                                        <Badge variant="secondary" className="text-[10px] px-1 py-0 flex-shrink-0">
+                                        <Badge variant="secondary" className="text-xs px-1 py-0 flex-shrink-0">
                                           {item.category.name}
                                         </Badge>
                                         {!item.isActive && (
-                                          <Badge variant="outline" className="text-[10px] px-1 py-0 flex-shrink-0 text-muted-foreground">
+                                          <Badge variant="outline" className="text-xs px-1 py-0 flex-shrink-0 text-muted-foreground">
                                             Paused
                                           </Badge>
                                         )}
@@ -785,7 +785,7 @@ export function RecurringView() {
                                           {item.account.name}
                                         </span>
                                         {nextDate && item.isActive && (
-                                          <Badge variant="secondary" className={`text-[10px] px-1.5 py-0 border-0 ${
+                                          <Badge variant="secondary" className={`text-xs px-1.5 py-0 border-0 ${
                                             countdown === 'today' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' :
                                             countdown === 'tomorrow' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' :
                                             'bg-muted/80 text-muted-foreground'

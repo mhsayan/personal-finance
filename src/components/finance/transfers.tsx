@@ -180,7 +180,7 @@ export function TransfersView() {
   const creditCardAccounts = accounts.filter((a) => a.type === 'CREDIT_CARD');
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 lg:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -292,7 +292,7 @@ export function TransfersView() {
 
       {/* Quick Credit Card Payment */}
       {creditCardAccounts.length > 0 && (bankAccounts.length > 0 || cashAccounts.length > 0) && (
-        <Card className="border-0 bg-gradient-to-r from-amber-50/80 via-orange-50/50 to-amber-50/30 dark:from-amber-950/40 dark:via-orange-950/20 dark:to-amber-950/10 backdrop-blur">
+        <Card className="border-0 rounded-2xl bg-gradient-to-r from-amber-50/80 to-amber-50/30 dark:bg-card/80 backdrop-blur">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-amber-500 dark:text-amber-400" />
@@ -307,7 +307,7 @@ export function TransfersView() {
               {creditCardAccounts.map((cc) => (
                 <div key={cc.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
                   <div
-                    className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                    className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0"
                     style={{ backgroundColor: `${cc.color}15`, color: cc.color }}
                   >
                     <CreditCard className="h-4 w-4" />
@@ -358,7 +358,7 @@ export function TransfersView() {
       )}
 
       {/* Transfer History */}
-      <Card className="shadow-sm border-0">
+      <Card className="shadow-sm border-0 rounded-2xl">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold">Transfer History</CardTitle>
         </CardHeader>
@@ -383,7 +383,7 @@ export function TransfersView() {
                   return (
                     <div key={transfer.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
                       <div
-                        className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                        className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0"
                         style={{ backgroundColor: `${transfer.fromAccount.color}15`, color: transfer.fromAccount.color }}
                       >
                         <FromIcon className="h-4 w-4" />

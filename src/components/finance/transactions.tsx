@@ -344,7 +344,7 @@ export function TransactionsView() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 lg:space-y-6">
       {/* Header with Add button */}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Transactions</h2>
@@ -372,25 +372,22 @@ export function TransactionsView() {
 
       {/* Summary Stat Cards */}
       <div className="grid grid-cols-3 gap-3">
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-slate-50/80 to-slate-50/30 dark:from-slate-900/40 dark:to-slate-900/10 backdrop-blur hover-lift rounded-2xl relative overflow-hidden">
-          <div className="absolute inset-0 opacity-[0.03] dot-grid-bg" />
+        <Card className="border-0 shadow-sm bg-card/80 backdrop-blur hover-lift rounded-2xl relative overflow-hidden">
           <CardContent className="p-4 relative">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Transactions</p>
-            <p className="text-2xl lg:text-3xl font-bold shimmer-text mt-1">{filteredTransactions.length}</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Transactions</p>
+            <p className="text-xl lg:text-2xl font-bold mt-1">{filteredTransactions.length}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-sm bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur hover-lift rounded-2xl relative overflow-hidden">
-          <div className="absolute inset-0 opacity-[0.03] dot-grid-bg" />
           <CardContent className="p-4 relative">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Expenses</p>
-            <p className="text-xl lg:text-2xl font-bold text-rose-600 dark:text-rose-400 shimmer-text mt-1 truncate">{formatCurrency(totalExpenses)}</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Expenses</p>
+            <p className="text-xl lg:text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 truncate">{formatCurrency(totalExpenses)}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-sm bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur hover-lift rounded-2xl relative overflow-hidden">
-          <div className="absolute inset-0 opacity-[0.03] dot-grid-bg" />
           <CardContent className="p-4 relative">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Income</p>
-            <p className="text-xl lg:text-2xl font-bold text-emerald-600 dark:text-emerald-400 shimmer-text mt-1 truncate">{formatCurrency(totalIncome)}</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Income</p>
+            <p className="text-xl lg:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 truncate">{formatCurrency(totalIncome)}</p>
           </CardContent>
         </Card>
       </div>
@@ -488,7 +485,7 @@ export function TransactionsView() {
                       <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         {getDateLabel(dateObj)}
                       </span>
-                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                      <Badge variant="secondary" className="text-xs px-1.5 py-0">
                         {dateTxns.length}
                       </Badge>
                     </div>
@@ -511,10 +508,10 @@ export function TransactionsView() {
                         const AccountIcon = txn.account.type === 'BANK' ? Landmark : txn.account.type === 'CASH' ? Banknote : txn.account.type === 'CREDIT_CARD' ? CreditCard : Wallet;
                         return (
                           <Card key={txn.id} className="shadow-sm hover-lift border-0 border-l-2 rounded-xl" style={{ borderLeftColor: txn.category.color }}>
-                            <CardContent className="p-3 bg-card/80 backdrop-blur">
+                            <CardContent className="p-3 bg-card/80">
                               <div className="flex items-center gap-3">
                                 <div
-                                  className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200"
+                                  className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200"
                                   style={{ backgroundColor: `${txn.category.color}15`, color: txn.category.color }}
                                 >
                                   {txn.type === 'INCOME' ? (
@@ -531,7 +528,7 @@ export function TransactionsView() {
                                     </Badge>
                                   </div>
                                   <div className="flex items-center gap-2 mt-0.5">
-                                    <AccountIcon className="h-3 w-3 text-muted-foreground" />
+                                    <AccountIcon className="h-4 w-4 text-muted-foreground" />
                                     <span className="text-xs text-muted-foreground truncate">{txn.account.name}</span>
                                     {txn.notes && (
                                       <span className="flex items-center gap-1 text-xs text-muted-foreground/70">

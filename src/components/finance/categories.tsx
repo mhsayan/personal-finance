@@ -106,7 +106,7 @@ export function CategoriesView() {
         className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/50 transition-all border border-transparent hover:border-border/50 group"
       >
         <div
-          className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
+          className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0"
           style={{ backgroundColor: `${cat.color}15`, color: cat.color }}
         >
           <Tag className="h-4 w-4" />
@@ -132,7 +132,7 @@ export function CategoriesView() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 lg:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -193,10 +193,10 @@ export function CategoriesView() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3">
-        <Card className="border-0 bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:from-rose-950/40 dark:to-rose-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-rose-50/80 to-rose-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center">
                 <ArrowDownRight className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               </div>
               <div>
@@ -206,10 +206,10 @@ export function CategoriesView() {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur hover-lift">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur hover-lift">
           <CardContent className="p-3">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
                 <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
@@ -222,7 +222,7 @@ export function CategoriesView() {
       </div>
 
       {/* Info banner */}
-      <Card className="border-0 bg-gradient-to-r from-amber-50/80 to-orange-50/30 dark:from-amber-950/40 dark:to-orange-950/10 backdrop-blur">
+      <Card className="border-0 rounded-2xl bg-gradient-to-r from-amber-50/80 to-amber-50/30 dark:bg-card/80 backdrop-blur">
         <CardContent className="p-3 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
           <p className="text-xs text-amber-700 dark:text-amber-400">
@@ -232,7 +232,7 @@ export function CategoriesView() {
       </Card>
 
       {/* Expense Categories */}
-      <Card className="border-0">
+      <Card className="border-0 rounded-2xl">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <ArrowDownRight className="h-4 w-4 text-rose-500 dark:text-rose-400" />
@@ -255,7 +255,7 @@ export function CategoriesView() {
       </Card>
 
       {/* Income Categories */}
-      <Card className="border-0">
+      <Card className="border-0 rounded-2xl">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <ArrowUpRight className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />

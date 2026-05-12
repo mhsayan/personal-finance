@@ -183,31 +183,31 @@ export function GoalsView() {
   const activeGoals = goals.length - completedGoals;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 lg:space-y-6">
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-0 bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Saved</p>
             <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalSaved)}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 bg-gradient-to-br from-teal-50/80 to-teal-50/30 dark:from-teal-950/40 dark:to-teal-950/10 backdrop-blur">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Total Target</p>
-            <p className="text-lg font-bold text-teal-600 dark:text-teal-400">{formatCurrency(totalTarget)}</p>
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(totalTarget)}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-amber-50/80 to-amber-50/30 dark:bg-card/80 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Active Goals</p>
             <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{activeGoals}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 bg-gradient-to-br from-purple-50/80 to-purple-50/30 dark:from-purple-950/40 dark:to-purple-950/10 backdrop-blur">
+        <Card className="border-0 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur">
           <CardContent className="p-3">
             <p className="text-xs text-muted-foreground">Completed</p>
-            <p className="text-lg font-bold text-purple-600 dark:text-purple-400">{completedGoals}</p>
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{completedGoals}</p>
           </CardContent>
         </Card>
       </div>
@@ -288,7 +288,7 @@ export function GoalsView() {
           ))}
         </div>
       ) : goals.length === 0 ? (
-        <Card className="border-0">
+        <Card className="border-0 rounded-2xl">
           <CardContent className="py-12 text-center">
             <PiggyBank className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground">No savings goals yet</p>
@@ -311,12 +311,12 @@ export function GoalsView() {
                 : null;
 
               return (
-                <Card key={goal.id} className={`hover-lift border-0 group ${isComplete ? 'bg-gradient-to-r from-emerald-50/80 to-emerald-50/30 dark:from-emerald-950/40 dark:to-emerald-950/10 backdrop-blur' : 'bg-gradient-to-r from-amber-50/80 to-amber-50/30 dark:from-amber-950/40 dark:to-amber-950/10 backdrop-blur'}`}>
+                <Card key={goal.id} className={`hover-lift rounded-2xl border-0 group ${isComplete ? 'bg-gradient-to-r from-emerald-50/80 to-emerald-50/30 dark:bg-card/80 backdrop-blur' : 'bg-gradient-to-r from-amber-50/80 to-amber-50/30 dark:bg-card/80 backdrop-blur'}`}>
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
                         <div
-                          className="h-12 w-12 rounded-xl flex items-center justify-center"
+                          className="h-9 w-9 rounded-xl flex items-center justify-center"
                           style={{ backgroundColor: `${goal.color}15` }}
                         >
                           <span className="text-xl">{isComplete ? '🏆' : '🎯'}</span>
