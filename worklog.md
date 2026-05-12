@@ -678,3 +678,34 @@ Stage Summary:
 - Transaction duplicate detection with warning dialog on create
 - All new UI follows existing patterns (Dialog, shadcn/ui, emerald colors, dark mode support)
 - Lint passes with zero errors
+
+---
+Task ID: 8
+Agent: Main Agent
+Task: Change font and fix mobile view alignment
+
+Work Log:
+- Changed font from Geist to Plus Jakarta Sans (cleaner, more professional for finance app)
+- Changed mono font from Geist Mono to JetBrains Mono
+- Updated layout.tsx: new font imports (Plus_Jakarta_Sans, JetBrains_Mono) with weights 300-800
+- Updated globals.css: changed CSS variables from --font-geist-sans to --font-jakarta-sans, --font-geist-mono to --font-jetbrains-mono
+- Added font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11' for better numeral rendering
+- Added font-variant-numeric: tabular-nums for aligned numbers in financial data
+- Added .font-numeric utility class and [data-numeric] attribute support for tabular number rendering
+- Fixed mobile bottom navigation alignment:
+  - Changed from flex justify-around to grid grid-cols-5 for equal-width tab items
+  - Added justify-center to both icon and text containers for perfect centering
+  - Increased icon size from h-5 w-5 to h-[22px] w-[22px] for better touch target
+  - Added h-6 w-6 container for consistent icon bounding box
+  - Changed gap-0.5 to gap-1 for better spacing between icon and label
+  - Added leading-tight for tighter text line height
+  - Changed active text from font-semibold to font-bold for better contrast
+  - Improved backdrop: bg-card/90 backdrop-blur-xl for better visual
+- All lint checks passing with zero errors
+
+Stage Summary:
+- Font changed to Plus Jakarta Sans + JetBrains Mono (modern, professional finance look)
+- Tabular numerals enabled for financial data alignment
+- Mobile bottom nav perfectly centered with grid layout
+- All changes work in both light and dark mode
+- Lint passes with zero errors

@@ -650,7 +650,7 @@ export default function FinanceTracker() {
     <div className="min-h-screen flex flex-col bg-background">
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 flex-shrink-0 border-r bg-card/50 backdrop-blur-sm dot-grid-bg">
+        <aside className="hidden lg:flex flex-col w-64 flex-shrink-0 border-r bg-card/50 backdrop-blur-sm dot-grid-bg sticky top-0 h-screen overflow-y-auto">
           <SidebarContent {...sidebarProps} mobile />
         </aside>
 
@@ -820,8 +820,8 @@ export default function FinanceTracker() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden border-t bg-card/80 backdrop-blur-lg" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="flex items-center justify-around px-1 py-1">
+      <nav className="lg:hidden border-t bg-card/90 backdrop-blur-xl supports-[backdrop-filter]:bg-card/80" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="grid grid-cols-5 items-center px-2 py-1.5">
           {navItems.slice(0, 4).map((item) => {
             const isActive = activeView === item.id;
             const Icon = item.icon;
@@ -829,17 +829,17 @@ export default function FinanceTracker() {
               <button
                 key={item.id}
                 onClick={() => setActiveView(item.id)}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all min-w-[52px] press-effect ${
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all press-effect ${
                   isActive ? 'tab-bounce' : ''
                 } ${isActive ? 'bg-emerald-50 dark:bg-emerald-900/30' : ''}`}
               >
-                <div className="relative">
-                  <Icon className={`h-5 w-5 transition-colors ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                <div className="relative flex items-center justify-center h-6 w-6">
+                  <Icon className={`h-[22px] w-[22px] transition-colors ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
                   {isActive && (
-                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-emerald-500 badge-pulse" />
+                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-[3px] rounded-full bg-emerald-500 badge-pulse" />
                   )}
                 </div>
-                <span className={`text-[10px] ${isActive ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
+                <span className={`text-[10px] leading-tight ${isActive ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
                   {item.label}
                 </span>
               </button>
@@ -849,17 +849,17 @@ export default function FinanceTracker() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all min-w-[52px] press-effect ${
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all press-effect ${
                   ['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'tab-bounce bg-emerald-50 dark:bg-emerald-900/30' : ''
                 }`}
               >
-                <div className="relative">
-                  <MoreHorizontal className={`h-5 w-5 ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                <div className="relative flex items-center justify-center h-6 w-6">
+                  <MoreHorizontal className={`h-[22px] w-[22px] ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
                   {['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) && (
-                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-emerald-500 badge-pulse" />
+                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-[3px] rounded-full bg-emerald-500 badge-pulse" />
                   )}
                 </div>
-                <span className={`text-[10px] ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
+                <span className={`text-[10px] leading-tight ${['budgets', 'goals', 'recurring', 'categories', 'summary'].includes(activeView) ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'font-medium text-muted-foreground'}`}>
                   More
                 </span>
               </button>
