@@ -709,3 +709,29 @@ Stage Summary:
 - Mobile bottom nav perfectly centered with grid layout
 - All changes work in both light and dark mode
 - Lint passes with zero errors
+
+---
+Task ID: 9
+Agent: Main Agent
+Task: Fix hydration mismatch error (greeting text)
+
+Work Log:
+- Identified root cause: getGreeting() uses new Date().getHours() which returns different values on server vs client
+- Server rendered "Good Afternoon" but client computed "Good Evening" due to time passing between SSR and hydration
+- Fixed SidebarContent in page.tsx:
+  - Added mounted state with useState(false) and useEffect to set true after hydration
+  - getGreeting() returns empty string when not mounted (server render)
+  - Added suppressHydrationWarning on the greeting paragraph element
+  - Added eslint-disable for setState-in-effect lint rule
+- Fixed DashboardView in dashboard.tsx:
+  - Moved mounted state BEFORE the early return (loading skeleton) to follow Rules of Hooks
+  - Same pattern: getGreeting() returns empty icon/text when not mounted
+  - Shows "Welcome!" fallback on server render, then updates to time-based greeting on client
+  - Added suppressHydrationWarning on the greeting h2 element
+- All lint checks passing with zero errors
+
+Stage Summary:
+- Hydration mismatch error completely resolved for both sidebar and dashboard greetings
+- Server renders safe fallback ("Welcome!" / empty), client hydrates with correct time-based greeting
+- Both components use suppressHydrationWarning as additional safety net
+- Lint passes with zero errors

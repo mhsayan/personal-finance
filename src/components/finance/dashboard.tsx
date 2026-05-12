@@ -454,6 +454,9 @@ export function DashboardView() {
   const [recurring, setRecurring] = useState<RecurringTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const { setActiveView } = useAppStore();
+  // Hydration-safe mounted state for time-based greeting
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -549,8 +552,9 @@ export function DashboardView() {
   const top3Categories = expenseCategoryData.slice(0, 3);
   const top3Total = top3Categories.reduce((sum, c) => sum + c.value, 0);
 
-  // Time-of-day greeting
+  // Time-of-day greeting (deferred to client-only to avoid hydration mismatch)
   const getGreeting = () => {
+    if (!mounted) return { text: '', icon: Sun, iconColor: 'text-amber-500' };
     const hour = new Date().getHours();
     if (hour < 12) return { text: 'Good Morning', icon: Sun, iconColor: 'text-amber-500' };
     if (hour < 17) return { text: 'Good Afternoon', icon: Coffee, iconColor: 'text-orange-500' };
@@ -596,7 +600,7 @@ export function DashboardView() {
               <GreetingIcon className={`h-6 w-6 text-white`} />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="text-lg lg:text-xl font-bold text-gradient-emerald">{greeting.text}!</h2>
+              <h2 className="text-lg lg:text-xl font-bold text-gradient-emerald" suppressHydrationWarning>{mounted ? `${greeting.text}!` : 'Welcome!'}</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
                 {data.netSavings >= 0
                   ? <>You&apos;ve saved <span className="font-semibold text-emerald-600 dark:text-emerald-400">{formatCurrency(data.netSavings)}</span> this month — <span className="font-semibold text-emerald-600 dark:text-emerald-400">{savingsRate}%</span> of your income</>

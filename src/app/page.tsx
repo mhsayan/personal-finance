@@ -130,8 +130,13 @@ function SidebarContent({
   mobile = false,
   badges = {},
 }: SidebarContentProps) {
-  // Time-of-day greeting for sidebar
+  // Defer greeting to client-only to avoid hydration mismatch
+  const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setMounted(true); }, []);
+
   const getGreeting = () => {
+    if (!mounted) return ''; // Prevent server/client mismatch
     const hour = new Date().getHours();
     if (hour < 12) return 'Good Morning';
     if (hour < 17) return 'Good Afternoon';
@@ -160,7 +165,7 @@ function SidebarContent({
       <div className="px-4 pb-3">
         <div className="rounded-xl bg-gradient-to-r from-emerald-50/80 to-teal-50/50 dark:from-emerald-950/40 dark:to-teal-950/20 p-3">
           <p className="text-sm font-semibold text-gradient-emerald">Hi there 👋</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">{getGreeting()} · {monthLabel} spending</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5" suppressHydrationWarning>{getGreeting()}{mounted ? ' · ' : ''}{monthLabel} spending</p>
         </div>
       </div>
 
