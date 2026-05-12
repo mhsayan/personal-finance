@@ -815,11 +815,6 @@ export function DashboardView() {
         {/* Health Score */}
         {data.healthScore !== undefined && <HealthScoreGauge score={data.healthScore} />}
 
-        {/* Gradient Separator - visual connector between health score and savings rate */}
-        <div className="hidden lg:block relative">
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 w-1 h-24 rounded-full bg-gradient-to-b from-emerald-400/60 via-teal-400/40 to-transparent" />
-        </div>
-
         {/* Savings Rate */}
         <Card className="shadow-sm hover-lift border-0 bg-card/80 backdrop-blur rounded-2xl">
           <CardHeader className="pb-2">
