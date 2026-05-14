@@ -10,7 +10,10 @@ export async function GET() {
         category: true,
       },
     });
-    return NextResponse.json(recurring);
+    return NextResponse.json(recurring.map(r => ({
+      ...r,
+      amount: r.amount / 100
+    })));
   } catch (error) {
     console.error('Recurring GET error:', error);
     return NextResponse.json({ error: 'Failed to fetch recurring transactions' }, { status: 500 });
@@ -22,15 +25,17 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { amount, type, description, frequency, startDate, endDate, accountId, categoryId } = body;
 
-    if (!amount || !type || !frequency || !startDate || !accountId || !categoryId) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    const parsedAmount = amount !== undefined && amount !== null ? parseFloat(amount) : NaN;
+
+    if (isNaN(parsedAmount) || parsedAmount <= 0 || !type || !frequency || !startDate || !accountId || !categoryId) {
+      return NextResponse.json({ error: 'Missing required fields or invalid amount' }, { status: 400 });
     }
 
     const nextRunAt = new Date(startDate);
 
     const recurring = await db.recurringTransaction.create({
       data: {
-        amount: parseFloat(amount),
+        amount: Math.round(parsedAmount * 100),
         type,
         description: description || '',
         frequency,
@@ -63,11 +68,19 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });
     }
 
+    let parsedAmount: number | undefined;
+    if (data.amount !== undefined && data.amount !== null) {
+      parsedAmount = parseFloat(data.amount);
+      if (isNaN(parsedAmount) || parsedAmount <= 0) {
+        return NextResponse.json({ error: 'Valid positive amount is required' }, { status: 400 });
+      }
+    }
+
     const recurring = await db.recurringTransaction.update({
       where: { id },
       data: {
         ...data,
-        amount: data.amount ? parseFloat(data.amount) : undefined,
+        amount: parsedAmount !== undefined ? Math.round(parsedAmount * 100) : undefined,
         startDate: data.startDate ? new Date(data.startDate) : undefined,
         endDate: data.endDate ? new Date(data.endDate) : data.endDate === null ? null : undefined,
         nextRunAt: data.nextRunAt ? new Date(data.nextRunAt) : undefined,

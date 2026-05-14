@@ -33,7 +33,12 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(transactions);
+    const transformed = transactions.map(t => ({
+      ...t,
+      amount: t.amount / 100,
+    }));
+
+    return NextResponse.json(transformed);
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch transactions' }, { status: 500 });
   }
@@ -48,30 +53,41 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const transaction = await db.transaction.create({
-      data: {
-        amount: parseFloat(amount),
-        type,
-        description: description || '',
-        notes: notes || null,
-        date: new Date(date),
-        accountId,
-        categoryId,
-      },
-      include: {
-        account: true,
-        category: true,
-      },
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      return NextResponse.json({ error: 'Amount must be greater than 0' }, { status: 400 });
+    }
+
+    const amountInCents = Math.round(parsedAmount * 100);
+
+    const transaction = await db.$transaction(async (prisma) => {
+      const tx = await prisma.transaction.create({
+        data: {
+          amount: amountInCents,
+          type,
+          description: description || '',
+          notes: notes || null,
+          date: new Date(date),
+          accountId,
+          categoryId,
+        },
+        include: {
+          account: true,
+          category: true,
+        },
+      });
+
+      // Update account balance
+      const balanceChange = type === 'INCOME' ? amountInCents : -amountInCents;
+      await prisma.account.update({
+        where: { id: accountId },
+        data: { balance: { increment: balanceChange } },
+      });
+
+      return tx;
     });
 
-    // Update account balance
-    const balanceChange = type === 'INCOME' ? parseFloat(amount) : -parseFloat(amount);
-    await db.account.update({
-      where: { id: accountId },
-      data: { balance: { increment: balanceChange } },
-    });
-
-    return NextResponse.json(transaction, { status: 201 });
+    return NextResponse.json({ ...transaction, amount: transaction.amount / 100 }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to create transaction' }, { status: 500 });
   }
@@ -86,49 +102,67 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });
     }
 
-    // Get old transaction to reverse balance change
-    const oldTransaction = await db.transaction.findUnique({ where: { id } });
-    if (!oldTransaction) {
-      return NextResponse.json({ error: 'Transaction not found' }, { status: 404 });
+    let parsedAmount: number | undefined;
+    let amountInCents: number | undefined;
+
+    if (amount !== undefined) {
+      parsedAmount = parseFloat(amount);
+      if (isNaN(parsedAmount) || parsedAmount <= 0) {
+        return NextResponse.json({ error: 'Amount must be greater than 0' }, { status: 400 });
+      }
+      amountInCents = Math.round(parsedAmount * 100);
     }
 
-    // Reverse old balance change
-    const oldBalanceChange = oldTransaction.type === 'INCOME' ? -oldTransaction.amount : oldTransaction.amount;
-    await db.account.update({
-      where: { id: oldTransaction.accountId },
-      data: { balance: { increment: oldBalanceChange } },
+    const updatedTransaction = await db.$transaction(async (prisma) => {
+      const oldTransaction = await prisma.transaction.findUnique({ where: { id } });
+      if (!oldTransaction) {
+        throw new Error('NOT_FOUND');
+      }
+
+      // Reverse old balance change
+      const oldBalanceChange = oldTransaction.type === 'INCOME' ? -oldTransaction.amount : oldTransaction.amount;
+      await prisma.account.update({
+        where: { id: oldTransaction.accountId },
+        data: { balance: { increment: oldBalanceChange } },
+      });
+
+      // Update transaction
+      const tx = await prisma.transaction.update({
+        where: { id },
+        data: {
+          amount: amountInCents !== undefined ? amountInCents : undefined,
+          type: type || undefined,
+          description: description !== undefined ? description : undefined,
+          notes: notes !== undefined ? (notes || null) : undefined,
+          date: date ? new Date(date) : undefined,
+          accountId: accountId || undefined,
+          categoryId: categoryId || undefined,
+        },
+        include: {
+          account: true,
+          category: true,
+        },
+      });
+
+      // Apply new balance change
+      const newAmountCents = amountInCents !== undefined ? amountInCents : oldTransaction.amount;
+      const newType = type || oldTransaction.type;
+      const newAccountId = accountId || oldTransaction.accountId;
+      const newBalanceChange = newType === 'INCOME' ? newAmountCents : -newAmountCents;
+      
+      await prisma.account.update({
+        where: { id: newAccountId },
+        data: { balance: { increment: newBalanceChange } },
+      });
+
+      return tx;
     });
 
-    // Update transaction
-    const transaction = await db.transaction.update({
-      where: { id },
-      data: {
-        amount: amount !== undefined ? parseFloat(amount) : undefined,
-        type: type || undefined,
-        description: description !== undefined ? description : undefined,
-        notes: notes !== undefined ? (notes || null) : undefined,
-        date: date ? new Date(date) : undefined,
-        accountId: accountId || undefined,
-        categoryId: categoryId || undefined,
-      },
-      include: {
-        account: true,
-        category: true,
-      },
-    });
-
-    // Apply new balance change
-    const newAmount = amount !== undefined ? parseFloat(amount) : oldTransaction.amount;
-    const newType = type || oldTransaction.type;
-    const newAccountId = accountId || oldTransaction.accountId;
-    const newBalanceChange = newType === 'INCOME' ? newAmount : -newAmount;
-    await db.account.update({
-      where: { id: newAccountId },
-      data: { balance: { increment: newBalanceChange } },
-    });
-
-    return NextResponse.json(transaction);
-  } catch (error) {
+    return NextResponse.json({ ...updatedTransaction, amount: updatedTransaction.amount / 100 });
+  } catch (error: any) {
+    if (error.message === 'NOT_FOUND') {
+      return NextResponse.json({ error: 'Transaction not found' }, { status: 404 });
+    }
     return NextResponse.json({ error: 'Failed to update transaction' }, { status: 500 });
   }
 }
@@ -142,22 +176,27 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });
     }
 
-    // Get transaction to reverse balance change
-    const transaction = await db.transaction.findUnique({ where: { id } });
-    if (!transaction) {
-      return NextResponse.json({ error: 'Transaction not found' }, { status: 404 });
-    }
+    await db.$transaction(async (prisma) => {
+      const transaction = await prisma.transaction.findUnique({ where: { id } });
+      if (!transaction) {
+        throw new Error('NOT_FOUND');
+      }
 
-    // Reverse balance change
-    const balanceChange = transaction.type === 'INCOME' ? -transaction.amount : transaction.amount;
-    await db.account.update({
-      where: { id: transaction.accountId },
-      data: { balance: { increment: balanceChange } },
+      // Reverse balance change
+      const balanceChange = transaction.type === 'INCOME' ? -transaction.amount : transaction.amount;
+      await prisma.account.update({
+        where: { id: transaction.accountId },
+        data: { balance: { increment: balanceChange } },
+      });
+
+      await prisma.transaction.delete({ where: { id } });
     });
 
-    await db.transaction.delete({ where: { id } });
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message === 'NOT_FOUND') {
+      return NextResponse.json({ error: 'Transaction not found' }, { status: 404 });
+    }
     return NextResponse.json({ error: 'Failed to delete transaction' }, { status: 500 });
   }
 }

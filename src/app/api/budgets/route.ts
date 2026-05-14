@@ -19,7 +19,10 @@ export async function GET(request: NextRequest) {
       orderBy: [{ year: 'desc' }, { month: 'desc' }],
     });
 
-    return NextResponse.json(budgets);
+    return NextResponse.json(budgets.map(budget => ({
+      ...budget,
+      amount: budget.amount / 100
+    })));
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch budgets' }, { status: 500 });
   }
@@ -30,9 +33,13 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { amount, month, year, categoryId } = body;
 
-    if (!amount || !month || !year || !categoryId) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    const parsedAmount = amount !== undefined && amount !== null ? parseFloat(amount) : NaN;
+
+    if (isNaN(parsedAmount) || parsedAmount < 0 || !month || !year || !categoryId) {
+      return NextResponse.json({ error: 'Missing required fields or invalid amount' }, { status: 400 });
     }
+
+    const amountInCents = Math.round(parsedAmount * 100);
 
     const budget = await db.budget.upsert({
       where: {
@@ -42,9 +49,9 @@ export async function POST(request: NextRequest) {
           categoryId,
         },
       },
-      update: { amount: parseFloat(amount) },
+      update: { amount: amountInCents },
       create: {
-        amount: parseFloat(amount),
+        amount: amountInCents,
         month: parseInt(month),
         year: parseInt(year),
         categoryId,

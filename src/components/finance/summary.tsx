@@ -27,6 +27,12 @@ import {
   Line,
 } from 'recharts';
 import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
+import {
   FileText,
   Download,
   Upload,
@@ -573,7 +579,12 @@ export function SummaryView() {
         </CardHeader>
         <CardContent>
           <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer
+              config={{
+                amount: { label: "Spending", color: "#ef4444" },
+              }}
+              className="w-full h-full"
+            >
               <BarChart data={dailyData} barGap={0}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
@@ -583,20 +594,16 @@ export function SummaryView() {
                   interval="preserveStartEnd"
                 />
                 <YAxis tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'var(--card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-                    padding: '10px 14px',
-                  }}
-                  formatter={(value: number) => formatCurrency(value)}
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      formatter={(value) => formatCurrency(value as number)}
+                    />
+                  }
                 />
-                <Bar dataKey="amount" fill="#ef4444" radius={[2, 2, 0, 0]} name="Spending" />
+                <Bar dataKey="amount" fill="var(--color-amount)" radius={[2, 2, 0, 0]} name="Spending" />
               </BarChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           </div>
         </CardContent>
       </Card>
@@ -611,26 +618,28 @@ export function SummaryView() {
         </CardHeader>
         <CardContent>
           <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer
+              config={{
+                income: { label: "Income", color: "hsl(var(--chart-1, 142.1 76.2% 36.3%))" },
+                expense: { label: "Expenses", color: "hsl(var(--chart-2, 346.8 77.2% 49.8%))" },
+              }}
+              className="w-full h-full"
+            >
               <LineChart data={data.monthlyTrend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
                 <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'var(--card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-                    padding: '10px 14px',
-                  }}
-                  formatter={(value: number) => formatCurrency(value)}
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      formatter={(value) => formatCurrency(value as number)}
+                    />
+                  }
                 />
-                <Line type="monotone" dataKey="income" stroke="#10b981" strokeWidth={2} dot={{ fill: '#10b981', r: 4 }} name="Income" />
-                <Line type="monotone" dataKey="expense" stroke="#ef4444" strokeWidth={2} dot={{ fill: '#ef4444', r: 4 }} name="Expenses" />
+                <Line type="monotone" dataKey="income" stroke="var(--color-income)" strokeWidth={2} dot={{ fill: 'var(--color-income)', r: 4 }} name="Income" />
+                <Line type="monotone" dataKey="expense" stroke="var(--color-expense)" strokeWidth={2} dot={{ fill: 'var(--color-expense)', r: 4 }} name="Expenses" />
               </LineChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           </div>
         </CardContent>
       </Card>

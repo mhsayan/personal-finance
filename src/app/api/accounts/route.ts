@@ -9,7 +9,10 @@ export async function GET() {
         _count: { select: { transactions: true } },
       },
     });
-    return NextResponse.json(accounts);
+    return NextResponse.json(accounts.map(account => ({
+      ...account,
+      balance: account.balance / 100
+    })));
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch accounts' }, { status: 500 });
   }
@@ -28,7 +31,7 @@ export async function POST(request: NextRequest) {
       data: {
         name,
         type,
-        balance: balance || 0,
+        balance: balance ? Math.round(parseFloat(balance) * 100) : 0,
         color: color || '#10b981',
         icon: icon || 'wallet',
       },
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { id, name, type, balance, color, icon } = body;
+    const { id, name, type, color, icon } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });
@@ -51,7 +54,7 @@ export async function PUT(request: NextRequest) {
 
     const account = await db.account.update({
       where: { id },
-      data: { name, type, balance, color, icon },
+      data: { name, type, color, icon },
     });
 
     return NextResponse.json(account);

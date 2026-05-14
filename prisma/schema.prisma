@@ -11,7 +11,7 @@ model Account {
   id        String   @id @default(cuid())
   name      String
   type      String   // BANK, CASH, CREDIT_CARD
-  balance   Float    @default(0)
+  balance   Int      @default(0)
   color     String   @default("#10b981")
   icon      String   @default("wallet")
   createdAt DateTime @default(now())
@@ -38,7 +38,7 @@ model Category {
 
 model Transaction {
   id          String   @id @default(cuid())
-  amount      Float
+  amount      Int
   type        String   // INCOME, EXPENSE
   description String
   notes       String?
@@ -54,7 +54,7 @@ model Transaction {
 
 model Transfer {
   id          String   @id @default(cuid())
-  amount      Float
+  amount      Int
   description String   @default("")
   date        DateTime
   fromAccountId String
@@ -67,7 +67,7 @@ model Transfer {
 
 model Budget {
   id         String   @id @default(cuid())
-  amount     Float
+  amount     Int
   month      Int      // 1-12
   year       Int
   categoryId String
@@ -82,8 +82,8 @@ model Budget {
 model Goal {
   id            String   @id @default(cuid())
   name          String
-  targetAmount  Float
-  currentAmount Float    @default(0)
+  targetAmount  Int
+  currentAmount Int      @default(0)
   deadline      DateTime?
   color         String   @default("#10b981")
   icon          String   @default("target")
@@ -93,7 +93,7 @@ model Goal {
 
 model RecurringTransaction {
   id          String   @id @default(cuid())
-  amount      Float
+  amount      Int
   type        String   // INCOME, EXPENSE
   description String
   frequency   String   // DAILY, WEEKLY, MONTHLY, YEARLY

@@ -161,11 +161,12 @@ async function importJSON(
         const existing = existingAccounts.find(a => a.name.toLowerCase() === (acc.name as string)?.toLowerCase());
         if (existing) continue;
 
+        const parsedBalance = typeof acc.balance === 'number' ? acc.balance : (parseFloat(acc.balance as string) || 0);
         const newAcc = await db.account.create({
           data: {
             name: acc.name as string,
             type: (acc.type as string) || 'BANK',
-            balance: typeof acc.balance === 'number' ? acc.balance : 0,
+            balance: Math.round(parsedBalance * 100),
             color: (acc.color as string) || '#10b981',
             icon: (acc.icon as string) || 'wallet',
           },
@@ -221,16 +222,16 @@ async function importJSON(
           accountId = accName ? (await findOrCreateAccountByName(accName, 'BANK', existingAccounts) || undefined) : undefined;
         }
 
+        const txnType = (txn.type as string) || 'EXPENSE';
+
         if (categoryId) {
           const catExists = existingCategories.find(c => c.id === categoryId);
           if (!catExists) {
             const catName = txn.categoryName as string;
-            const txnType = (txn.type as string) || 'EXPENSE';
             categoryId = catName ? (await findOrCreateCategoryByName(catName, txnType, existingCategories) || undefined) : undefined;
           }
         } else {
           const catName = txn.categoryName as string;
-          const txnType = (txn.type as string) || 'EXPENSE';
           categoryId = catName ? (await findOrCreateCategoryByName(catName, txnType, existingCategories) || undefined) : undefined;
         }
 
@@ -239,23 +240,31 @@ async function importJSON(
           continue;
         }
 
-        const amount = typeof txn.amount === 'number' ? txn.amount : parseFloat(txn.amount as string);
-        if (isNaN(amount) || amount <= 0) {
+        const parsedAmount = typeof txn.amount === 'number' ? txn.amount : parseFloat(txn.amount as string);
+        if (isNaN(parsedAmount) || parsedAmount <= 0) {
           counts.errors.push(`Transaction "${txn.description}": Invalid amount`);
           continue;
         }
+        const amount = Math.round(parsedAmount * 100);
+        const balanceChange = txnType === 'INCOME' ? amount : -amount;
 
-        await db.transaction.create({
-          data: {
-            amount,
-            type: (txn.type as string) || 'EXPENSE',
-            description: (txn.description as string) || '',
-            notes: (txn.notes as string) || null,
-            date: new Date(txn.date as string),
-            accountId,
-            categoryId,
-          },
-        });
+        await db.$transaction([
+          db.transaction.create({
+            data: {
+              amount,
+              type: txnType,
+              description: (txn.description as string) || '',
+              notes: (txn.notes as string) || null,
+              date: new Date(txn.date as string),
+              accountId,
+              categoryId,
+            },
+          }),
+          db.account.update({
+            where: { id: accountId },
+            data: { balance: { increment: balanceChange } },
+          }),
+        ]);
         counts.transactions++;
       } catch (e) {
         counts.errors.push(`Transaction "${txn.description}": ${e instanceof Error ? e.message : 'Unknown error'}`);
@@ -298,30 +307,32 @@ async function importJSON(
           continue;
         }
 
-        const amount = typeof t.amount === 'number' ? t.amount : parseFloat(t.amount as string);
-        if (isNaN(amount) || amount <= 0) {
+        const parsedAmount = typeof t.amount === 'number' ? t.amount : parseFloat(t.amount as string);
+        if (isNaN(parsedAmount) || parsedAmount <= 0) {
           counts.errors.push(`Transfer "${t.description}": Invalid amount`);
           continue;
         }
+        const amount = Math.round(parsedAmount * 100);
 
-        await db.transfer.create({
-          data: {
-            amount,
-            description: (t.description as string) || '',
-            date: new Date(t.date as string),
-            fromAccountId,
-            toAccountId,
-          },
-        });
-
-        await db.account.update({
-          where: { id: fromAccountId },
-          data: { balance: { increment: -amount } },
-        });
-        await db.account.update({
-          where: { id: toAccountId },
-          data: { balance: { increment: amount } },
-        });
+        await db.$transaction([
+          db.transfer.create({
+            data: {
+              amount,
+              description: (t.description as string) || '',
+              date: new Date(t.date as string),
+              fromAccountId,
+              toAccountId,
+            },
+          }),
+          db.account.update({
+            where: { id: fromAccountId },
+            data: { balance: { increment: -amount } },
+          }),
+          db.account.update({
+            where: { id: toAccountId },
+            data: { balance: { increment: amount } },
+          }),
+        ]);
       } catch (e) {
         counts.errors.push(`Transfer "${t.description}": ${e instanceof Error ? e.message : 'Unknown error'}`);
       }
@@ -351,11 +362,12 @@ async function importJSON(
           continue;
         }
 
-        const amount = typeof b.amount === 'number' ? b.amount : parseFloat(b.amount as string);
-        if (isNaN(amount) || amount <= 0) {
+        const parsedAmount = typeof b.amount === 'number' ? b.amount : parseFloat(b.amount as string);
+        if (isNaN(parsedAmount) || parsedAmount <= 0) {
           counts.errors.push('Budget: Invalid amount');
           continue;
         }
+        const amount = Math.round(parsedAmount * 100);
 
         const month = typeof b.month === 'number' ? b.month : parseInt(b.month as string);
         const year = typeof b.year === 'number' ? b.year : parseInt(b.year as string);
@@ -391,19 +403,22 @@ async function importJSON(
   if (Array.isArray(goalsData)) {
     for (const g of goalsData) {
       try {
-        const targetAmount = typeof g.targetAmount === 'number' ? g.targetAmount : parseFloat(g.targetAmount as string);
-        const currentAmount = typeof g.currentAmount === 'number' ? g.currentAmount : (parseFloat(g.currentAmount as string) || 0);
+        const parsedTarget = typeof g.targetAmount === 'number' ? g.targetAmount : parseFloat(g.targetAmount as string);
+        const parsedCurrent = typeof g.currentAmount === 'number' ? g.currentAmount : (parseFloat(g.currentAmount as string) || 0);
 
-        if (isNaN(targetAmount) || targetAmount <= 0) {
+        if (isNaN(parsedTarget) || parsedTarget <= 0) {
           counts.errors.push(`Goal "${g.name}": Invalid target amount`);
           continue;
         }
+
+        const targetAmount = Math.round(parsedTarget * 100);
+        const currentAmount = Math.round((isNaN(parsedCurrent) ? 0 : parsedCurrent) * 100);
 
         await db.goal.create({
           data: {
             name: (g.name as string) || 'Unnamed Goal',
             targetAmount,
-            currentAmount: isNaN(currentAmount) ? 0 : currentAmount,
+            currentAmount,
             deadline: g.deadline ? new Date(g.deadline as string) : null,
             color: (g.color as string) || '#10b981',
             icon: (g.icon as string) || 'target',
@@ -432,20 +447,20 @@ async function importJSON(
           }
         } else {
           const accName = r.accountName as string;
-          accountId = accName ? (await findOrCreateAccountByName(accName, 'BANK', existingAccounts) || undefined) : undefined;
+            accountId = accName ? (await findOrCreateAccountByName(accName, 'BANK', existingAccounts) || undefined) : undefined;
         }
+
+        const rType = (r.type as string) || 'EXPENSE';
 
         if (categoryId) {
           const catExists = existingCategories.find(c => c.id === categoryId);
           if (!catExists) {
             const catName = r.categoryName as string;
-            const rType = (r.type as string) || 'EXPENSE';
             categoryId = catName ? (await findOrCreateCategoryByName(catName, rType, existingCategories) || undefined) : undefined;
           }
         } else {
           const catName = r.categoryName as string;
-          const rType = (r.type as string) || 'EXPENSE';
-          categoryId = catName ? (await findOrCreateCategoryByName(catName, rType, existingCategories) || undefined) : undefined;
+            categoryId = catName ? (await findOrCreateCategoryByName(catName, rType, existingCategories) || undefined) : undefined;
         }
 
         if (!accountId || !categoryId) {
@@ -453,16 +468,17 @@ async function importJSON(
           continue;
         }
 
-        const amount = typeof r.amount === 'number' ? r.amount : parseFloat(r.amount as string);
-        if (isNaN(amount) || amount <= 0) {
+        const parsedAmount = typeof r.amount === 'number' ? r.amount : parseFloat(r.amount as string);
+        if (isNaN(parsedAmount) || parsedAmount <= 0) {
           counts.errors.push(`Recurring "${r.description}": Invalid amount`);
           continue;
         }
+        const amount = Math.round(parsedAmount * 100);
 
         await db.recurringTransaction.create({
           data: {
             amount,
-            type: (r.type as string) || 'EXPENSE',
+            type: rType,
             description: (r.description as string) || '',
             frequency: (r.frequency as string) || 'MONTHLY',
             startDate: new Date(r.startDate as string),
@@ -509,7 +525,9 @@ async function importCSV(
         const existing = existingAccounts.find(a => a.name.toLowerCase() === name.toLowerCase());
         if (existing) continue;
 
-        const balance = parseFloat(getValue('Balance')) || 0;
+        const parsedBalance = parseFloat(getValue('Balance')) || 0;
+        const balance = Math.round(parsedBalance * 100);
+
         const newAcc = await db.account.create({
           data: {
             name,
@@ -565,8 +583,9 @@ async function importCSV(
       const row = transactionsRows[i];
       try {
         const getValue = makeGetValue(headers, row);
-        const amount = parseFloat(getValue('Amount'));
-        if (isNaN(amount) || amount <= 0) continue;
+        const parsedAmount = parseFloat(getValue('Amount'));
+        if (isNaN(parsedAmount) || parsedAmount <= 0) continue;
+        const amount = Math.round(parsedAmount * 100);
 
         const accountName = getValue('Account');
         const categoryName = getValue('Category');
@@ -580,17 +599,25 @@ async function importCSV(
           continue;
         }
 
-        await db.transaction.create({
-          data: {
-            amount,
-            type: txnType,
-            description: getValue('Description') || '',
-            notes: getValue('Notes') || null,
-            date: new Date(getValue('Date') || new Date()),
-            accountId,
-            categoryId,
-          },
-        });
+        const balanceChange = txnType === 'INCOME' ? amount : -amount;
+
+        await db.$transaction([
+          db.transaction.create({
+            data: {
+              amount,
+              type: txnType,
+              description: getValue('Description') || '',
+              notes: getValue('Notes') || null,
+              date: new Date(getValue('Date') || new Date()),
+              accountId,
+              categoryId,
+            },
+          }),
+          db.account.update({
+            where: { id: accountId },
+            data: { balance: { increment: balanceChange } },
+          }),
+        ]);
         counts.transactions++;
       } catch (e) {
         counts.errors.push(`Transaction row ${i}: ${e instanceof Error ? e.message : 'Unknown error'}`);
@@ -606,8 +633,9 @@ async function importCSV(
       const row = transfersRows[i];
       try {
         const getValue = makeGetValue(headers, row);
-        const amount = parseFloat(getValue('Amount'));
-        if (isNaN(amount) || amount <= 0) continue;
+        const parsedAmount = parseFloat(getValue('Amount'));
+        if (isNaN(parsedAmount) || parsedAmount <= 0) continue;
+        const amount = Math.round(parsedAmount * 100);
 
         const fromAccountName = getValue('From Account');
         const toAccountName = getValue('To Account');
@@ -620,24 +648,25 @@ async function importCSV(
           continue;
         }
 
-        await db.transfer.create({
-          data: {
-            amount,
-            description: getValue('Description') || '',
-            date: new Date(getValue('Date') || new Date()),
-            fromAccountId,
-            toAccountId,
-          },
-        });
-
-        await db.account.update({
-          where: { id: fromAccountId },
-          data: { balance: { increment: -amount } },
-        });
-        await db.account.update({
-          where: { id: toAccountId },
-          data: { balance: { increment: amount } },
-        });
+        await db.$transaction([
+          db.transfer.create({
+            data: {
+              amount,
+              description: getValue('Description') || '',
+              date: new Date(getValue('Date') || new Date()),
+              fromAccountId,
+              toAccountId,
+            },
+          }),
+          db.account.update({
+            where: { id: fromAccountId },
+            data: { balance: { increment: -amount } },
+          }),
+          db.account.update({
+            where: { id: toAccountId },
+            data: { balance: { increment: amount } },
+          }),
+        ]);
       } catch (e) {
         counts.errors.push(`Transfer row ${i}: ${e instanceof Error ? e.message : 'Unknown error'}`);
       }
@@ -652,8 +681,9 @@ async function importCSV(
       const row = budgetsRows[i];
       try {
         const getValue = makeGetValue(headers, row);
-        const amount = parseFloat(getValue('Amount'));
-        if (isNaN(amount) || amount <= 0) continue;
+        const parsedAmount = parseFloat(getValue('Amount'));
+        if (isNaN(parsedAmount) || parsedAmount <= 0) continue;
+        const amount = Math.round(parsedAmount * 100);
 
         const month = parseInt(getValue('Month'));
         const year = parseInt(getValue('Year'));
@@ -693,10 +723,13 @@ async function importCSV(
       const row = goalsRows[i];
       try {
         const getValue = makeGetValue(headers, row);
-        const targetAmount = parseFloat(getValue('Target Amount'));
-        if (isNaN(targetAmount) || targetAmount <= 0) continue;
+        const parsedTarget = parseFloat(getValue('Target Amount'));
+        if (isNaN(parsedTarget) || parsedTarget <= 0) continue;
+        const targetAmount = Math.round(parsedTarget * 100);
 
-        const currentAmount = parseFloat(getValue('Current Amount')) || 0;
+        const parsedCurrent = parseFloat(getValue('Current Amount')) || 0;
+        const currentAmount = Math.round(parsedCurrent * 100);
+
         const deadline = getValue('Deadline');
 
         await db.goal.create({
@@ -724,8 +757,9 @@ async function importCSV(
       const row = recurringRows[i];
       try {
         const getValue = makeGetValue(headers, row);
-        const amount = parseFloat(getValue('Amount'));
-        if (isNaN(amount) || amount <= 0) continue;
+        const parsedAmount = parseFloat(getValue('Amount'));
+        if (isNaN(parsedAmount) || parsedAmount <= 0) continue;
+        const amount = Math.round(parsedAmount * 100);
 
         const accountName = getValue('Account');
         const categoryName = getValue('Category');

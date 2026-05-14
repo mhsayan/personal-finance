@@ -87,8 +87,8 @@ export async function GET(request: NextRequest) {
 
       monthlyTrend.push({
         month: mDate.toLocaleString('default', { month: 'short' }),
-        income: Math.round(monthIncome * 100) / 100,
-        expense: Math.round(monthExpense * 100) / 100,
+        income: monthIncome / 100,
+        expense: monthExpense / 100,
       });
     }
 
@@ -104,7 +104,8 @@ export async function GET(request: NextRequest) {
         .reduce((sum, t) => sum + t.amount, 0);
       return {
         ...b,
-        spent: Math.round(spent * 100) / 100,
+        amount: b.amount / 100,
+        spent: spent / 100,
         percentage: b.amount > 0 ? Math.round((spent / b.amount) * 100) : 0,
       };
     });
@@ -149,25 +150,25 @@ export async function GET(request: NextRequest) {
       id: acc.id,
       name: acc.name,
       type: acc.type,
-      balance: acc.balance,
+      balance: acc.balance / 100,
       color: acc.color,
     }));
 
     return NextResponse.json({
-      totalBalance: Math.round(totalBalance * 100) / 100,
-      totalIncome: Math.round(totalIncome * 100) / 100,
-      totalExpenses: Math.round(totalExpenses * 100) / 100,
-      netSavings: Math.round((totalIncome - totalExpenses) * 100) / 100,
+      totalBalance: totalBalance / 100,
+      totalIncome: totalIncome / 100,
+      totalExpenses: totalExpenses / 100,
+      netSavings: netSavings / 100,
       transactionCount: transactions.length,
-      expensesByCategory: Object.values(expensesByCategory),
-      dailySpending,
+      expensesByCategory: Object.values(expensesByCategory).map(c => ({ ...c, total: c.total / 100 })),
+      dailySpending: Object.fromEntries(Object.entries(dailySpending).map(([k, v]) => [k, v / 100])),
       monthlyTrend,
       budgetProgress,
-      goals,
+      goals: goals.map(g => ({ ...g, targetAmount: g.targetAmount / 100, currentAmount: g.currentAmount / 100 })),
       accountBreakdown,
       previousMonth: {
-        income: Math.round(prevIncome * 100) / 100,
-        expenses: Math.round(prevExpenses * 100) / 100,
+        income: prevIncome / 100,
+        expenses: prevExpenses / 100,
       },
       incomeChange: prevIncome > 0 ? Math.round(((totalIncome - prevIncome) / prevIncome) * 100) : 0,
       expenseChange: prevExpenses > 0 ? Math.round(((totalExpenses - prevExpenses) / prevExpenses) * 100) : 0,

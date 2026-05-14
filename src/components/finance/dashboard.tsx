@@ -23,6 +23,12 @@ import {
   AreaChart,
 } from 'recharts';
 import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
+import {
   TrendingUp,
   TrendingDown,
   DollarSign,
@@ -118,6 +124,12 @@ function CashFlowForecastWidget({
 
   const monthName = format(new Date(selectedYear, selectedMonth - 1), 'MMMM');
 
+  const chartConfig = {
+    value: {
+      label: "Amount",
+    }
+  } satisfies ChartConfig;
+
   return (
     <Card className="border-0 shadow-sm hover-lift bg-gradient-to-br from-emerald-50/80 via-emerald-50/50 to-emerald-50/30 dark:from-emerald-950/40 dark:via-emerald-950/20 dark:to-emerald-950/10 backdrop-blur overflow-hidden rounded-2xl">
       <CardHeader className="pb-2">
@@ -141,7 +153,7 @@ function CashFlowForecastWidget({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Bar Chart */}
           <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer config={chartConfig} className="w-full h-full">
               <BarChart data={chartData} barSize={48}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
                 <XAxis
@@ -154,15 +166,12 @@ function CashFlowForecastWidget({
                   height={50}
                 />
                 <YAxis tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: '12px',
-                    border: 'none',
-                    boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                  }}
-                  formatter={(value: number) => formatCurrency(value)}
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      formatter={(value) => formatCurrency(value as number)}
+                    />
+                  }
                 />
                 <Bar dataKey="value" radius={[8, 8, 0, 0]} name="Amount">
                   {chartData.map((entry, index) => (
@@ -170,7 +179,7 @@ function CashFlowForecastWidget({
                   ))}
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           </div>
 
           {/* Summary Stats */}
@@ -1038,25 +1047,28 @@ export function DashboardView() {
           </CardHeader>
           <CardContent>
             <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
+              <ChartContainer
+                config={{
+                  income: { label: "Income", color: "hsl(var(--chart-1, 142.1 76.2% 36.3%))" },
+                  expense: { label: "Expenses", color: "hsl(var(--chart-2, 346.8 77.2% 49.8%))" },
+                }}
+                className="w-full h-full"
+              >
                 <BarChart data={data.monthlyTrend} barGap={4}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
                   <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: '12px',
-                      border: 'none',
-                      boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-                      padding: '8px 12px',
-                      fontSize: '13px',
-                    }}
-                    formatter={(value: number) => formatCurrency(value)}
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent
+                        formatter={(value) => formatCurrency(value as number)}
+                      />
+                    }
                   />
-                  <Bar dataKey="income" fill="#10b981" radius={[6, 6, 0, 0]} name="Income" />
-                  <Bar dataKey="expense" fill="#ef4444" radius={[6, 6, 0, 0]} name="Expenses" />
+                  <Bar dataKey="income" fill="var(--color-income)" radius={[6, 6, 0, 0]} name="Income" />
+                  <Bar dataKey="expense" fill="var(--color-expense)" radius={[6, 6, 0, 0]} name="Expenses" />
                 </BarChart>
-              </ResponsiveContainer>
+              </ChartContainer>
             </div>
           </CardContent>
         </Card>
@@ -1074,7 +1086,12 @@ export function DashboardView() {
             {expenseCategoryData.length > 0 ? (
               <div className="flex items-center gap-4">
                 <div className="h-48 w-48 flex-shrink-0 relative">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ChartContainer
+                    config={{
+                      value: { label: "Amount" },
+                    }}
+                    className="w-full h-full"
+                  >
                     <PieChart>
                       <Pie
                         data={expenseCategoryData}
@@ -1089,18 +1106,15 @@ export function DashboardView() {
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          borderRadius: '12px',
-                          border: 'none',
-                          boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-                          padding: '8px 12px',
-                          fontSize: '13px',
-                        }}
-                        formatter={(value: number) => formatCurrency(value)}
+                      <ChartTooltip
+                        content={
+                          <ChartTooltipContent
+                            formatter={(value) => formatCurrency(value as number)}
+                          />
+                        }
                       />
                     </PieChart>
-                  </ResponsiveContainer>
+                  </ChartContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span className="text-[10px] text-muted-foreground">Total</span>
                     <span className="text-sm font-bold">{formatCurrency(data.totalExpenses)}</span>
@@ -1137,30 +1151,32 @@ export function DashboardView() {
         <CardContent>
           {dailyData.length > 0 ? (
             <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%">
+              <ChartContainer
+                config={{
+                  amount: { label: "Spending", color: "#ef4444" },
+                }}
+                className="w-full h-full"
+              >
                 <AreaChart data={dailyData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
                   <XAxis dataKey="day" tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" interval="preserveStartEnd" />
                   <YAxis tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: '12px',
-                      border: 'none',
-                      boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-                      padding: '8px 12px',
-                      fontSize: '13px',
-                    }}
-                    formatter={(value: number) => formatCurrency(value)}
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent
+                        formatter={(value) => formatCurrency(value as number)}
+                      />
+                    }
                   />
                   <defs>
                     <linearGradient id="colorSpending" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ef4444" stopOpacity={0.3} />
-                      <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--color-amount)" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="var(--color-amount)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <Area type="monotone" dataKey="amount" stroke="#ef4444" fill="url(#colorSpending)" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: '#ef4444', strokeWidth: 2, fill: 'white' }} />
+                  <Area type="monotone" dataKey="amount" stroke="var(--color-amount)" fill="url(#colorSpending)" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: 'var(--color-amount)', strokeWidth: 2, fill: 'white' }} />
                 </AreaChart>
-              </ResponsiveContainer>
+              </ChartContainer>
             </div>
           ) : (
             <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
